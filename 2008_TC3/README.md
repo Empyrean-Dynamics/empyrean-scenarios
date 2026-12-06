@@ -53,9 +53,10 @@ fireball-recovered fragments.
 | Quantity | Reference value | Source |
 |---|---|---|
 | Discovery epoch | 2008-10-06 (~19 h pre-impact) | MPC / Catalina |
-| Impact epoch | 2008-10-07 02:45:40 UT (MJD 54746.115) | Borovička+ 2010 |
+| Satellite sighting of the entry | 2008-10-07 02:45:40 UT (MJD 54746.115) | Borovička+ 2010 |
+| Engine crossing of 100 km altitude | 02:45:30.3 UTC ± 0.14 s (1σ), JPL solution 18 propagated | Farnocchia+ 2017 (Icarus 294), Table 2: 02:45:30.33 ± 0.14 s |
 | Impact location | 20.74° N, 32.16° E (Nubian Desert) | Borovička+ 2010 |
-| Entry velocity | 12.4 km/s (geocentric) | Borovička+ 2010 |
+| Entry speed | 12.38 km/s, Earth-fixed, at 100 km | Farnocchia+ 2017, Table 2 (Borovička+ 2010: ~12.4 km/s) |
 | Energy | ~1 kt TNT-equivalent | Borovička+ 2010 |
 | Recovered meteorites | ~600 fragments (ureilite) | Almahata Sitta |
 
@@ -74,6 +75,12 @@ Predicted atmospheric entry (empyrean):
 Reference (Borovička+ 2010):
   MJD 54746.115 (2008-10-07 02:45:40 UT) over 20.74°N 32.16°E  v = 12.4 km/s
 ```
+
+The reference line above is the satellite sighting at 02:45:40 UT; the
+engine's own crossing of 100 km altitude for JPL solution 18 is 02:45:30.3
+UTC ± 0.14 s (1σ), and the 12.4 km/s there is an Earth-fixed speed, where
+the printed `v_rel` is the geocentric inertial speed at 100 km. Compare like
+with like: 12.38 km/s Earth-fixed at 100 km, or 12.79 km/s inertial.
 
 Sub-minute agreement in the entry epoch from a 19-hour discovery arc
 is genuinely impressive: it's the level of precision that lets a
