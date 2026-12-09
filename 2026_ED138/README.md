@@ -19,22 +19,22 @@ brightness it is 612 +/- 11 km across for a geometric albedo of 0.25 and
 1,529 +/- 28 km for 0.04; the discovery paper calls it a dwarf-planet candidate,
 pending an albedo measurement.
 
-The Minor Planet Center (MPC) record is longer than the paper's fit: 129
+The Minor Planet Center (MPC) record is longer than the paper's fit: 146
 observations through 2026-07-11 from 11 stations, among them a Harvard plate of 1937 and two
 Palomar plates of 1954. empyrean 0.11 cannot yet read times before 1960, so
 those three are held out by a named filter, and the orbit is fitted from the
-126 observations from 1977-03-20 to 2026-07-11, a span of 49.3 years. That fit
+143 observations from 1977-03-20 to 2026-07-11, a span of 49.3 years. That fit
 agrees with JPL's solution of 2026-10-29, which uses 115 observations over 89
-years, to within 0.91 of JPL's sigma on every element, and with the discovery
-paper's orbit to within 0.65 of our sigma (and up to 5.6 of the paper's much
+years, to within 0.67 of JPL's sigma on every element, and with the discovery
+paper's orbit to within 0.71 of our sigma (and up to 5.0 of the paper's much
 smaller uncertainties), and it puts the orbit at the edge of
 the 12:7 resonance with Neptune.
 
 ## What the script does
 
 1. **Queries the MPC** for 2026 ED138 and prints the record through
-   `LAST_NIGHT`: 129 observations, 1937-12-30 to 2026-07-11, by decade (the 2010s
-   and 2020s hold 116 of them), with the remarks of the three observations
+   `LAST_NIGHT`: 146 observations, 1937-12-30 to 2026-07-11, by decade (the 2010s
+   and 2020s hold 133 of them), with the remarks of the three observations
    before 1960. Two named filters
    choose the arc. `FIRST_USABLE = "1960-01-01"` holds out those three (the
    release that reads pre-1960 times lowers it to "1937"); `LAST_NIGHT =
@@ -45,28 +45,28 @@ the 12:7 resonance with Neptune.
 
 2. **Fits the orbit** from a cold start with the engine's default weighting
    (the stated sigma, raised to station floors, with nightly de-weighting).
-   The 126 observations fit with a reduced chi-squared of 0.055 and an RMS of
-   0.117 arcsecond in right ascension and 0.121 in declination. A per-station
+   The 143 observations fit with a reduced chi-squared of 0.056 and an RMS of
+   0.152 arcsecond in right ascension and 0.136 in declination. A per-station
    table shows the weighting at work: the applied sigmas (0.2 to 1.4 arcsecond)
-   are 10 to 110 times the median residuals at the three busiest stations, which
+   are 10 to 59 times the median residuals at the three busiest stations, which
    is why the reduced chi-squared is below one and the sigmas below are
    conservative. At
    2026-06-09 (TDB) the elements (ecliptic J2000, 1 sigma) are a = 42.9488 +/-
-   0.0014 au, e = 0.141743 +/- 0.000012, i = 24.471052 +/- 0.000061 degrees,
-   node = 322.50087 +/- 0.00027 degrees, argument of perihelion = 167.9539 +/-
+   0.0014 au, e = 0.141743 +/- 0.000012, i = 24.471050 +/- 0.000061 degrees,
+   node = 322.50087 +/- 0.00027 degrees, argument of perihelion = 167.9536 +/-
    0.0098 degrees and mean anomaly = 128.334 +/- 0.011 degrees.
 
    **Compared with JPL's solution:** our elements differ from JPL's published
-   ones (SBDB, solution of 2026-10-29, never fetched by the script) by +0.27,
-   -0.91, +0.46, -0.38, +0.15 and -0.11 of JPL's sigma (a, e, i, node, argument
+   ones (SBDB, solution of 2026-10-29, never fetched by the script) by +0.21,
+   -0.67, +0.38, -0.29, +0.10 and -0.07 of JPL's sigma (a, e, i, node, argument
    of perihelion, mean anomaly). JPL's sigmas are 2.2 to 5.1 times smaller than
    ours: JPL has 40 more years of arc and different weights.
 
 3. **Shows what the older observations add**, under the default weights only:
-   from the 2010-and-later arc (116 observations, RMS 0.069 and 0.061
-   arcsecond) to the 1960-and-later arc (126, RMS 0.117 and 0.121), the sigma
+   from the 2010-and-later arc (133 observations, RMS 0.128 and 0.097
+   arcsecond) to the 1960-and-later arc (143, RMS 0.152 and 0.136), the sigma
    of the semi-major axis falls by 13 percent, of the argument of perihelion by
-   32 percent and of the mean anomaly by 39 percent. The 1937 and 1954 plates,
+   31 percent and of the mean anomaly by 39 percent. The 1937 and 1954 plates,
    a 72-year lever beyond 1977, join this table when the engine reads
    pre-1960 times.
 
@@ -108,15 +108,15 @@ the 12:7 resonance with Neptune.
    2016-02-25 to 2026-07-11), whose Table 2 gives barycentric ecliptic elements
    at MJD 59337.8171 TDB. The script propagates our fit to that epoch and forms
    the same elements with first-order sigmas from a numerical Jacobian. The
-   differences are at most 0.65 of our sigma. Against the paper's own
+   differences are at most 0.71 of our sigma. Against the paper's own
    uncertainties, which are much smaller (its a, e, q and i uncertainties are
    delta-chi-squared = 1 profile ranges, and its DECam and Rubin positions are
-   weighted at their stated 0.01 to 0.05 arcsecond), they are up to 5.6: the
+   weighted at their stated 0.01 to 0.05 arcsecond), they are up to 5.0: the
    data, weights and arcs differ, and no better or worse claim is made.
 
 7. **Reads how far the orbit can be followed** (first-order position
-   uncertainty, 1 sigma): 0.0221 au in 1552, 0.0030 au in 1926, 68,877 km in
-   2026 (the sample nearest), 0.0047 au in 2126 and 0.0246 au in 2645. Against
+   uncertainty, 1 sigma): 0.0220 au in 1552, 0.0030 au in 1926, 68,456 km in
+   2026 (the sample nearest), 0.0047 au in 2126 and 0.0245 au in 2645. Against
    an orbit 43 au across, the position is known across the whole 1,093 years;
    the phase along the orbit is what grows.
 
@@ -131,41 +131,41 @@ the 12:7 resonance with Neptune.
 | 12:7 resonance | 93 of 201 orbits (46 percent) resonant over 10 Myr; the orbit is at the edge of the resonance | Holman et al. 2026, using the criteria of Khain et al. 2020 |
 | Invariable plane | 1.579 degrees from the ecliptic J2000, node 107.63 degrees (the script's five-body angular momentum) | Souami and Souchay 2012 give 1.5787 degrees, 107.58 degrees |
 | Barycentric elements for classification | integrate barycentric elements and test resonant arguments for libration | Elliot et al. 2005 |
-| Astrometry | 129 observations, 1937-12-30 to 2026-07-11, 11 stations | Minor Planet Center |
+| Astrometry | 146 observations, 1937-12-30 to 2026-07-11, 11 stations | Minor Planet Center |
 
 ## Expected output
 
 ```
-129 observations of 2026 ED138 in the MPC record through 2026-07-11, 1937-12-30 to 2026-07-11
-By decade: 1930s 1, 1950s 2, 1970s 1, 1980s 2, 1990s 6, 2000s 1, 2010s 83, 2020s 33
+146 observations of 2026 ED138 in the MPC record through 2026-07-11, 1937-12-30 to 2026-07-11
+By decade: 1930s 1, 1950s 2, 1970s 1, 1980s 2, 1990s 6, 2000s 1, 2010s 100, 2020s 33
 3 observations before 1960 held out; observations after 2026-07-11 are not used
   1937-12-30 station 074, stated 2.00 arcsec: Harvard A plate 19892 (blue), DASCH scan; marginal detection, S/N 3.4
   1954-04-03 station 261, stated 0.30 arcsec: POSS-I E plate 1029 (103a-E red), SuperCOSMOS scan
   1954-04-03 station 261, stated 0.30 arcsec: POSS-I O plate 1029 (103a-O blue), STScI DSS scan
 11 stations
 
-Fit from 1960: 126/126 observations, chi2/dof 0.055, RMS RA.cos(d) 0.117" Dec 0.121"
+Fit from 1960: 143/143 observations, chi2/dof 0.056, RMS RA.cos(d) 0.152" Dec 0.136"
 Default weighting: stated sigma with station floors and nightly de-weighting. Per station (stated sigma, sigma the fit applies, median |RA residual|, arcsec):
-  W84:  44 observations, stated 0.052, applied 0.250, |residual| 0.025
-  X05:  30 observations, stated 0.011, applied 1.000, |residual| 0.009
-  W91:  21 observations, stated 0.082, applied 1.414, |residual| 0.020
+  W84:  44 observations, stated 0.052, applied 0.250, |residual| 0.024
+  X05:  30 observations, stated 0.011, applied 1.000, |residual| 0.017
+  Q55:  22 observations, stated 0.180, applied 1.000, |residual| 0.094
+  W91:  21 observations, stated 0.082, applied 1.414, |residual| 0.024
   F51:  13 observations, stated 0.079, applied 0.200, |residual| 0.108
-  809:   5 observations, stated 0.570, applied 1.000, |residual| 0.278
-  Q55:   5 observations, stated 0.250, applied 1.000, |residual| 0.032
+  809:   5 observations, stated 0.570, applied 1.000, |residual| 0.266
 Arc used: 1977-03-20 to 2026-07-11 (49.3 years)
 Elements, ecliptic J2000 at 2026-06-09 (TDB), with 1 sigma, and JPL's difference:
-  a (au)                      42.9488 +/- 1.4e-03   (ours - JPL) = +0.27 JPL sigma; JPL sigma 5.3e-04, ours/JPL 2.7
-  e                          0.141743 +/- 1.2e-05   (ours - JPL) = -0.91 JPL sigma; JPL sigma 2.3e-06, ours/JPL 5.1
-  i (deg)                   24.471052 +/- 6.1e-05   (ours - JPL) = +0.46 JPL sigma; JPL sigma 2.5e-05, ours/JPL 2.4
-  node (deg)                322.50087 +/- 2.7e-04   (ours - JPL) = -0.38 JPL sigma; JPL sigma 8.3e-05, ours/JPL 3.3
-  arg. perihelion (deg)      167.9539 +/- 9.8e-03   (ours - JPL) = +0.15 JPL sigma; JPL sigma 4.2e-03, ours/JPL 2.3
-  mean anomaly (deg)          128.334 +/- 1.1e-02   (ours - JPL) = -0.11 JPL sigma; JPL sigma 4.9e-03, ours/JPL 2.2
+  a (au)                      42.9488 +/- 1.4e-03   (ours - JPL) = +0.21 JPL sigma; JPL sigma 5.3e-04, ours/JPL 2.7
+  e                          0.141743 +/- 1.2e-05   (ours - JPL) = -0.67 JPL sigma; JPL sigma 2.3e-06, ours/JPL 5.1
+  i (deg)                   24.471050 +/- 6.1e-05   (ours - JPL) = +0.38 JPL sigma; JPL sigma 2.5e-05, ours/JPL 2.4
+  node (deg)                322.50087 +/- 2.7e-04   (ours - JPL) = -0.29 JPL sigma; JPL sigma 8.3e-05, ours/JPL 3.3
+  arg. perihelion (deg)      167.9536 +/- 9.7e-03   (ours - JPL) = +0.10 JPL sigma; JPL sigma 4.2e-03, ours/JPL 2.3
+  mean anomaly (deg)          128.334 +/- 1.1e-02   (ours - JPL) = -0.07 JPL sigma; JPL sigma 4.9e-03, ours/JPL 2.2
 
 1 sigma by arc, under the default weights only:
   first year  obs   a (au)     arg. perihelion   mean anomaly
-        2010  116   1.65e-03   1.43e-02 deg   1.82e-02 deg   RMS 0.069" / 0.061"
-        1960  126   1.43e-03   9.78e-03 deg   1.10e-02 deg   RMS 0.117" / 0.121"
-  Adding the observations of 1960 to 2009 lowers sigma by 13% (a), 32% (arg. perihelion), 39% (mean anomaly)
+        2010  133   1.64e-03   1.41e-02 deg   1.79e-02 deg   RMS 0.128" / 0.097"
+        1960  143   1.42e-03   9.72e-03 deg   1.10e-02 deg   RMS 0.152" / 0.136"
+  Adding the observations of 1960 to 2009 lowers sigma by 13% (a), 31% (arg. perihelion), 39% (mean anomaly)
 
 H_V = 3.19 +/- 0.04 (Holman et al. 2026); diameter 1329 km / sqrt(albedo) x 10^(-H_V/5):
   albedo 0.25:    612 +/-  11 km
@@ -185,30 +185,30 @@ Neptune: a = 30.07 au. Resonant argument (arc that holds every sample; 360 = cir
 12:7, the paper's argument 12 lambda - 7 lambda_N - 3 varpi - 2 node: 6 deg, net change -3 deg, -0.003 deg/yr; mean 253 deg
 Barycentric ecliptic elements at MJD 59337.8171 TDB (the paper's epoch), against its Table 2:
   (the paper's a, e, q, i uncertainties are delta-chi^2 = 1 profile ranges)
-  a                     43.0913 +/- 1.4e-03  paper 43.09098 +5.6e-05/-6.0e-05  difference +0.22 of our sigma, +5.6 of the paper's
-  e                    0.138736 +/- 1.2e-05  paper 0.138728 +7.4e-06/-7.4e-06  difference +0.65 of our sigma, +1.0 of the paper's
-  i                   24.433858 +/- 6.1e-05  paper 24.43385 +1.8e-06/-1.8e-06  difference +0.12 of our sigma, +4.0 of the paper's
-  node                322.60604 +/- 2.7e-04  paper 322.6061 +2.9e-05/-2.9e-05  difference -0.05 of our sigma, -0.5 of the paper's
-  arg. perihelion       168.705 +/- 1.0e-02  paper 168.6998 +2.8e-03/-2.8e-03  difference +0.50 of our sigma, +1.8 of the paper's
-  mean anomaly          121.073 +/- 1.1e-02  paper 121.0797 +4.0e-03/-4.0e-03  difference -0.60 of our sigma, -1.7 of the paper's
-  q                     37.1130 +/- 1.7e-03  paper 37.11305 +2.7e-04/-2.7e-04  difference -0.04 of our sigma, -0.2 of the paper's
+  a                     43.0913 +/- 1.4e-03  paper 43.09098 +5.6e-05/-6.0e-05  difference +0.20 of our sigma, +5.0 of the paper's
+  e                    0.138736 +/- 1.2e-05  paper 0.138728 +7.4e-06/-7.4e-06  difference +0.71 of our sigma, +1.1 of the paper's
+  i                   24.433856 +/- 6.0e-05  paper 24.43385 +1.8e-06/-1.8e-06  difference +0.09 of our sigma, +2.9 of the paper's
+  node                322.60605 +/- 2.7e-04  paper 322.6061 +2.9e-05/-2.9e-05  difference -0.02 of our sigma, -0.2 of the paper's
+  arg. perihelion       168.705 +/- 1.0e-02  paper 168.6998 +2.8e-03/-2.8e-03  difference +0.48 of our sigma, +1.7 of the paper's
+  mean anomaly          121.073 +/- 1.1e-02  paper 121.0797 +4.0e-03/-4.0e-03  difference -0.59 of our sigma, -1.6 of the paper's
+  q                     37.1129 +/- 1.7e-03  paper 37.11305 +2.7e-04/-2.7e-04  difference -0.07 of our sigma, -0.4 of the paper's
 
 1-sigma position uncertainty (first order, nearest 2-year sample):
-   1552.2 (MJD  -112000):    3,312,208 km (0.0221 au) at 46.3 au
-   1776.1 (MJD   -30240):    1,741,657 km (0.0116 au) at 48.9 au
-   1926.0 (MJD    24510):      446,603 km (0.0030 au) at 37.1 au
-   2025.9 (MJD    61010):       68,877 km (0.0005 au) at 47.1 au
-   2125.8 (MJD    97510):      705,403 km (0.0047 au) at 45.4 au
-   2275.7 (MJD   152260):    2,009,745 km (0.0134 au) at 43.4 au
-   2645.5 (MJD   287310):    3,679,348 km (0.0246 au) at 48.9 au
+   1552.2 (MJD  -112000):    3,294,274 km (0.0220 au) at 46.3 au
+   1776.1 (MJD   -30240):    1,732,158 km (0.0116 au) at 48.9 au
+   1926.0 (MJD    24510):      444,412 km (0.0030 au) at 37.1 au
+   2025.9 (MJD    61010):       68,456 km (0.0005 au) at 47.1 au
+   2125.8 (MJD    97510):      701,286 km (0.0047 au) at 45.4 au
+   2275.7 (MJD   152260):    1,998,715 km (0.0134 au) at 43.4 au
+   2645.5 (MJD   287310):    3,658,994 km (0.0245 au) at 48.9 au
 ```
 
 The scripts query the MPC live and keep the observations from `FIRST_USABLE`
 through `LAST_NIGHT`, the arc the numbers are for; the JPL and paper constants
 carry their source and date. A drift check after the
-snippet in `main.py` asserts that the record through `LAST_NIGHT` is the 129
+snippet in `main.py` asserts that the record through `LAST_NIGHT` is the 146
 observations the numbers were computed from (the 3 held-out rows and their
-remarks included, and the 126 fitted ones), by count and by a sha256 of the
+remarks included, and the 143 fitted ones), by count and by a sha256 of the
 sorted observation ids, and exits with an error if the MPC re-measures, deletes
 or adds a row through `LAST_NIGHT`. The check is about the MPC record, not the
 language, and the Rust program's output is byte-identical to the Python

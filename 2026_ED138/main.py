@@ -473,8 +473,8 @@ obs = main()
 # observations: every row through LAST_NIGHT, the held-out ones and their
 # remarks included. If the MPC re-measures, deletes or adds a row through
 # LAST_NIGHT, stop instead of printing numbers for a different arc.
-EXPECTED_COUNT = 129
-EXPECTED_SHA256 = "c0607791935532a98086beaea7eac6e60b5f37465d7e726725fba803334f8162"
+EXPECTED_COUNT = 146
+EXPECTED_SHA256 = "94a296dd68c56fe2ffadd75419ee5bc6c9d29cbf65d2a70d6ce01c334fb6b04e"
 found_ids = "\n".join(sorted(obs.obs_id.to_pylist()))
 found_sha256 = hashlib.sha256(found_ids.encode()).hexdigest()
 if len(obs) != EXPECTED_COUNT or found_sha256 != EXPECTED_SHA256:
