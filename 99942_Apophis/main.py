@@ -1,4 +1,4 @@
-"""Apophis end-to-end: 21-year astrometric arc → Marsden A1/A2/A3 fit → 2029 flyby.
+"""Apophis end-to-end: 23-year astrometric arc → Marsden A1/A2/A3 fit → 2029 flyby.
 
 Reproduces the apophis explore-mode scenario from
 https://empyrean-dynamics.com/explore/apophis.
@@ -25,7 +25,7 @@ What it does:
        geometry.
 
 Authoritative cross-checks (printed inline):
-    - 2029-04-13 21:46 UT, geocentric 38,012 km    (JPL CAD)
+    - 2029-04-13 21:46 UT, geocentric 38,011 km    (JPL CAD)
     - A1 ≈  5e-13 au/d²  (radial)                  (JPL SBDB)
     - A2 ≈ -2.9e-14 au/d²  (transverse, ≈ Yarkovsky)  (JPL SBDB)
     - Removed from Sentry 2021-02-21               (NASA / CNEOS)
@@ -62,7 +62,7 @@ def main() -> None:
     # ── 2. 9-parameter OD with non-grav ─────────────────────────────
     # Forces the (state + A1, A2, A3) solve. The hyperdual integrator
     # computes the (O-C) Jacobian against all 9 parameters analytically,
-    # with no finite differencing of the 21-year arc.
+    # with no finite differencing of the 23-year arc.
     cfg = ODConfig(
         solve_for=SolveForParams.STATE_AND_NONGRAV,
         photometry=PhotometryConfig(),  # v0.9.0: fit H/G alongside the orbit
@@ -90,7 +90,7 @@ def main() -> None:
     print("Reference  A1 = 5.000e-13     A2 = -2.902e-14   (JPL SBDB)")
 
     # ── 2b. Absolute magnitude + phase function (v0.9.0) ────────────
-    # The 21-year arc spans a wide phase-angle range, so the post-OD
+    # The 23-year arc spans a wide phase-angle range, so the post-OD
     # photometric fit's model ladder admits the full three-parameter
     # HG1G2 (H plus the two slopes G1, G2 that shape the
     # opposition surge), with an honest 1-sigma on H from its 3x3 covariance.
@@ -128,7 +128,7 @@ def main() -> None:
     for i in range(len(p)):
         print(f"  {bodies[i]:6s}  MJD {epochs_p[i]:.5f}  {dists[i]:>12.0f} km")
     print("Reference (JPL CAD):")
-    print("  Earth   MJD 62239.907    38,012 km    (2029-04-13 21:46 UT)")
+    print("  Earth   MJD 62239.907    38,011 km    (2029-04-13 21:46 UT)")
 
     # ── 4b. Tagged-covariance readback at the 2029 flyby ────────────
     # The bare per-state covariance is the linear Φ Σ₀ Φᵀ map; the

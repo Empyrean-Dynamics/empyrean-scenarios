@@ -23,9 +23,8 @@ fn main() -> empyrean::Result<()> {
     println!("{} observations from MPC (full arc)", all_obs.len());
 
     // ── 2. Strict 10-day discovery arc cut via filter_by_epoch ──────
-    // YR4 was first listed on Sentry at 1.2% on 2024-12-27 with the
-    // early-arc dataset. The published 3.1% Sentry peak corresponds to
-    // the 55-day arc through 2025-02-18. The discovery arc here is
+    // YR4 was discovered on 2024-12-27. The published 3.1% Sentry peak
+    // corresponds to the 55-day arc through 2025-02-18. The discovery arc here is
     // the conservative ≤10-day cut.
     let cut = Epoch::from_mjd_tdb(60680.0); // ~2024-12-27 + 10 days
     let early_arc = all_obs.filter_by_epoch(None, Some(cut))?;

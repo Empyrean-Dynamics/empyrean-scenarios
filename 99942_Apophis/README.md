@@ -28,10 +28,10 @@ risk list on 2021-02-21.
 
 ## What the script does
 
-1. **Pulls all available MPC astrometric observations.** Goldstone
-   radar delay/Doppler from 2005, 2013, and 2021 plus tens of thousands
-   of optical CCD measurements going back to discovery. Roughly 9,500
-   observations spanning a 21-year arc.
+1. **Pulls all available MPC astrometric observations.** Arecibo
+   and Goldstone radar delay/Doppler from 2005 to 2021 (50 measurements)
+   plus optical measurements going back to discovery: roughly 9,500
+   observations spanning a 23-year arc.
 
 2. **Runs `empyrean.determine` with 9-parameter solve.**
    `solve_for=STATE_AND_NONGRAV` forces the converged orbit to carry
@@ -45,7 +45,7 @@ risk list on 2021-02-21.
    which carries the Yarkovsky signal, is the one that should and
    does match.) The hyperdual integrator computes
    the (O−C) Jacobian against all 9 parameters analytically, with no
-   finite-differencing of the 21-year arc.
+   finite-differencing of the 23-year arc.
 
 3. **Forward-propagates with second-order STT.** State Transition
    Tensors carry the second-order term; the projected covariance at
@@ -63,7 +63,7 @@ risk list on 2021-02-21.
 | Quantity | Reference value | Source |
 |---|---|---|
 | 2029 Earth CA epoch | 2029-04-13 21:46 UT (MJD 62239.907) | JPL CAD |
-| 2029 Earth CA distance | 38,012 km (≈6 R⊕) | JPL CAD |
+| 2029 Earth CA distance | 38,011 km (≈6 R⊕) | JPL CAD |
 | Marsden A1 | ≈ 5×10⁻¹³ au/d² (radial) | JPL SBDB |
 | Marsden A2 (≈ Yarkovsky) | ≈ −2.9×10⁻¹⁴ au/d² (transverse) | JPL SBDB |
 | Sentry removal | 2021-02-21 | NASA / CNEOS |
@@ -79,12 +79,12 @@ the keyhole catalog itself is a separate roadmap item.
 ## Expected output (rough)
 
 ```
-9527 optical + 50 radar (delay/Doppler)
+9530 optical + 50 radar (delay/Doppler)
 Converged:  True
 chi2/dof:   0.080
 RMS:        RA·cos(d) 0.514"  Dec 0.473"
-Selected:   9569/9577
-Fitted A1 = -3.916e-12  A2 = -2.848e-14
+Selected:   9572/9580
+Fitted A1 = -3.984e-12  A2 = -2.848e-14
 Reference  A1 = 5.000e-13     A2 = -2.902e-14   (JPL SBDB)
 Fitted H  = 18.39 +/- 0.20  (model PhotometryModel.HG12, chi2_r 1.81)
 Reference  H = 19.09   (JPL SBDB)
@@ -93,7 +93,7 @@ Close approaches (empyrean):
   Earth   MJD 62239.90709         38016 km
   Moon    MJD 62240.60579         95941 km
 Reference (JPL CAD):
-  Earth   MJD 62239.907    38,012 km    (2029-04-13 21:46 UT)
+  Earth   MJD 62239.907    38,011 km    (2029-04-13 21:46 UT)
 
 Flyby covariance readback (empyrean, grid MJD 62240.000):
   bare linear        sigma_pos =         25 km

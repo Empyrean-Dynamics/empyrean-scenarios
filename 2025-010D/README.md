@@ -24,7 +24,7 @@ In September 2025, Gray's orbit solutions began showing a lunar impact
 in August 2026. The community trajectory, Gray's solutions and the one
 fitted here, is optical only: at lunar distance radar returns are ~10¹⁰ times
 fainter than for LEO objects, so it came from telescopic astrometry, NEO surveys
-plus a hand-raised network of community observers on four continents who answered
+plus a hand-raised network of community observers on six continents who answered
 Gray's call for measurements. JPL's reference solution (#GA1A2/21) is the
 exception: it adds three radar Doppler measurements to the optical astrometry. The final pre-impact prediction
 put the stage on the Moon at **2026-08-05 06:35:37.5 UTC**, near the
@@ -111,13 +111,13 @@ use it).
 1. **Reads the committed public astrometry** with `empyrean.read_ades`,
    with no network fetch.
 
-2. **Fits the final nine-night arc as a geocentric orbit.** IOD is told
+2. **Fits the final nine-day arc as a geocentric orbit.** IOD is told
    this is an Earth-orbiting object (`OriginPolicy` `EXPLICIT`/`EARTH`, because
    heliocentric Gauss is unphysical for a catalogued satellite), then
    the differential correction runs with solar radiation pressure's
    area-to-mass ratio as a solve-for parameter. For a hollow rocket
    stage the AMR is not a small correction: it is the dominant model
-   term, and Gray's fit recovers it at ~5σ from nine nights of data.
+   term, and Gray's fit recovers it at ~5σ from nine days of data.
 
 3. **Propagates into the Moon** on a grid from MJD 61250 (TDB) in steps of
    0.05 days. The trajectory is hyperbolic with respect to the Moon
@@ -188,15 +188,15 @@ Scored against the crater LRO imaged (19.4759°N 266.7138°E), great circle on a
 Final-arc orbit scored against the full 402-obs record:
   own arc   (2026 Jul-Aug)   RMS         0.41"
   Apr-May 2026               RMS       165.29"
-  Dec 2025                   RMS      1679.24"
-  Jan 2025 discovery         RMS    470390.33"
-(Five orders of magnitude across two lunar encounters and a
+  Dec 2025                   RMS      1679.28"
+  Jan 2025 discovery         RMS    470673.70"
+(Six orders of magnitude across two lunar encounters and a
  changing tumble, consistent with the per-arc solutions
  Project Pluto published; Gray 2026, Campbell et al. 2026.)
 ```
 
 The result is an impact epoch 0.2 s from JPL's radar-informed solution,
-from optical-only public astrometry, plus a residual ladder spanning five
+from optical-only public astrometry, plus a residual ladder spanning six
 orders of magnitude that shows exactly why every arc of a tumbling
 rocket body earns its own fit.
 
@@ -232,23 +232,31 @@ domain or freely available (credit as shown).
 
 ### Why two kilometers, and what would have done better
 
-Decomposing each miss along the approach direction (the stage arrived
-travelling toward azimuth ~52°, 2.42 km/s) separates *when* from *where*:
+The stage arrived travelling north-west, toward azimuth 322°, at 2.42 km/s and
+descending at 30.5° to the horizon. Each miss splits into a part along that track
+(positive is too far) and a part across it (positive is to the right):
 
 | Prediction | Along-track | Cross-track |
 |---|---|---|
-| This scenario (74-obs public arc) | −0.8 km (−0.4 s) | −2.1 km |
-| Gray / Project Pluto (74-obs public arc) | 0.0 km | −3.9 km |
-| Gray / Project Pluto (final, all data) | +0.1 km | −0.5 km |
-| CNEOS / JPL terrain-aware nominal | +0.2 km (+0.1 s) | −0.1 km |
+| This scenario (74-obs public arc) | +2.1 km | −0.8 km |
+| Gray / Project Pluto (74-obs public arc) | +3.9 km | 0.0 km |
+| Gray / Project Pluto (final, all data) | −0.2 km | −0.4 km |
+| CNEOS / JPL terrain-aware nominal | +0.1 km | +0.2 km |
+| CNEOS / JPL nominal without terrain | +1.1 km | +0.2 km |
 
-Timing was solved by everyone. The error is cross-track, and every
-solution sits on the same side of the ground track. Two comparisons
-matter here. First, on the *same* 74-observation public arc, this
+Every track passes within 0.9 km of the crater; the large misses are along the
+track. The shallow descent makes that the sensitive direction: a path 1 km too
+high lands 1.7 km too far. The height of the ground counts in the same way. The
+crater is 511 m above the Moon's mean radius, and leaving that out puts a
+predicted site about 0.9 km too far along the track, which accounts for most of
+the 1 km between the two CNEOS nominals. This scenario's site is also computed
+on a smooth Moon. At the crater's height it would be at +1.2 km along the track,
+1.5 km from the crater instead of 2.27 km.
+
+Two comparisons matter here. First, on the *same* 74-observation public arc, this
 scenario's fit (2.27 km miss) and Gray's (3.9 km miss) agree on the impact
-time to 2.3 s and land on the same patch of ground, with ours the closer
-of the two. That is an independent reproduction of his public-arc result,
-not a mismatch. Second, Gray's *final* prediction (2026-08-01) landed
+time to 2.3 s, while their area-to-mass ratios differ by 2.45 combined sigma
+(0.0029 ± 0.0011 against 0.0079 ± 0.0017 m²/kg). Second, Gray's *final* prediction (2026-08-01) landed
 0.49 km from the crater (19.461°N 266.707°E, "near Einstein" on his page).
 It uses his full observation record; Gray reports 1,053 observations as
 of 2026-02-26. Most of that record is not in the 74-observation public
@@ -258,17 +266,16 @@ final is the value of that additional astrometry, the same lever radar
 pulls. Gray states a
 formal precision of about 0.5 s and 0.01° (~0.3 km) but says he does not
 trust it to better than a few seconds and a few kilometers. CNEOS's
-no-terrain nominal sits at −1.1 km from the crater, and their
+no-terrain nominal sits 1.1 km from the crater, and their
 terrain-aware solution pulls it to within 0.2 km (JPL 3σ ellipse
 3.4 × 0.6 km). [`amr_sensitivity.py`](./amr_sensitivity.py)
-shows where it comes from: holding the solar-radiation-pressure
-area-to-mass ratio at a ladder of values and refitting the same
-74-observation arc slides the impact site ~0.8 km cross-track per
-0.001 m²/kg while the fit quality barely moves (χ²/dof 0.477 at the
-solved 0.0029, 0.470 at 0.0050, where the miss collapses to 1.0 km,
-and 0.479 at 0.0060). Over nine nights of plane-of-sky astrometry, SRP
-is nearly degenerate with the gravitational signal, and the fit cannot
-tell 0.003 from 0.006.
+shows what the area-to-mass ratio does to the site: holding it at a ladder of
+values and refitting the same 74-observation arc slides the impact back along
+the track by about 0.8 km per 0.001 m²/kg while the fit quality barely moves
+(χ²/dof 0.477 at the solved 0.0029, 0.470 at 0.0050, where the miss falls to
+1.0 km, and 0.479 at 0.0060). Over nine days of plane-of-sky astrometry, SRP
+is nearly degenerate with the gravitational signal, and the fit cannot tell
+0.003 from 0.006.
 
 That is exactly the degeneracy radar breaks. JPL's #GA1A2/21 is a fit
 to 370 measurements spanning 2026-07-20 to 08-04 that includes three

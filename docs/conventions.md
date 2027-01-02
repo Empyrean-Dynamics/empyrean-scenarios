@@ -136,9 +136,11 @@ The `empyrean X.Y.Z` badge in the top-level README is part of the same
 atomic artifact: it displays the pinned version the committed outputs
 were generated with, and is updated in the same pin-bump commit.
 
-The repo itself is versioned in lockstep: the manifests' own `version`
-matches the pinned empyrean release, and a `vX.Y.Z` tag marks each
-pin-bump commit, and checking out scenarios `vX.Y.Z` gives the
-walkthroughs-of-record for empyrean `X.Y.Z`. Content added between
-releases (new scenarios, prose) evolves on `main` untagged and is swept
-into the next pin-bump tag.
+The repo itself is versioned in lockstep: every full empyrean release
+`X.Y.Z` gets a pin-bump commit whose manifests and citation read `X.Y.Z`,
+tagged `vX.Y.Z`, so checking out scenarios `vX.Y.Z` gives the
+walkthroughs-of-record for empyrean `X.Y.Z`. Release candidates are
+adopted on `main` without a tag: the manifests then read `X.Y.Z-dev` and
+the citation stays at the last tag. Content added between releases (new
+scenarios, prose) evolves on `main` untagged and is swept into the next
+tag.

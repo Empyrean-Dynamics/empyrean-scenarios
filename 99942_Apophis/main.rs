@@ -1,4 +1,4 @@
-//! Apophis end-to-end: 21-year astrometric arc → Marsden A1/A2/A3 fit → 2029 flyby.
+//! Apophis end-to-end: 23-year astrometric arc → Marsden A1/A2/A3 fit → 2029 flyby.
 //!
 //! Rust twin of `99942_Apophis/main.py`. Reproduces the apophis explore-mode
 //! scenario from <https://empyrean-dynamics.com/explore/apophis>.
@@ -28,7 +28,7 @@
 //!    `Context::compute_b_planes`).
 //!
 //! Authoritative cross-checks (printed inline):
-//!   - 2029-04-13 21:46 UT, geocentric 38,012 km    (JPL CAD)
+//!   - 2029-04-13 21:46 UT, geocentric 38,011 km    (JPL CAD)
 //!   - A1 ≈  5e-13 au/d²  (radial)                  (JPL SBDB)
 //!   - A2 ≈ -2.9e-14 au/d²  (transverse, ≈ Yarkovsky)  (JPL SBDB)
 //!   - Removed from Sentry 2021-02-21               (NASA / CNEOS)
@@ -64,7 +64,7 @@ fn main() -> empyrean::Result<()> {
     // ── 2. 9-parameter OD with non-grav ─────────────────────────────
     // Forces the (state + A1, A2, A3) solve. The hyperdual integrator
     // computes the (O−C) Jacobian against all 9 parameters analytically,
-    // with no finite differencing of the 21-year arc.
+    // with no finite differencing of the 23-year arc.
     let od_config = ODConfig {
         solve_for: SolveForParams::StateAndNonGrav,
         // 0.10.0rc workaround (rc1 rebuilds the same engine, so it still applies): the radar+optical convergence criterion
@@ -131,7 +131,7 @@ fn main() -> empyrean::Result<()> {
         );
     }
     println!("Reference (JPL CAD):");
-    println!("  Earth   MJD 62239.907    38,012 km    (2029-04-13 21:46 UT)");
+    println!("  Earth   MJD 62239.907    38,011 km    (2029-04-13 21:46 UT)");
 
     // ── 4b. Tagged-covariance readback at the 2029 flyby ────────────
     // The bare `PropagatedState::covariance` is the linear Φ Σ₀ Φᵀ

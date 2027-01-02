@@ -19,7 +19,7 @@ What it does:
 Authoritative cross-checks (printed inline):
     - Actual atmospheric entry: 2008-10-07 02:45:40 UT (Borovička 2010)
     - Energy: ~1 kt TNT-equivalent                     (Borovička 2010)
-    - Observed entry: over ~20.7° N, 32.1° E (Nubian Desert)
+    - Observed entry: over ~20.7° N, 32.2° E (Nubian Desert)
     - 600+ meteorite fragments recovered (ureilite class)
 """
 
@@ -70,7 +70,7 @@ def main() -> None:
             f"(model {ph.model_used}, chi2_r {ph.reduced_chi2:.2f}, "
             f"{ph.n_mags_used} mags)"
         )
-        print("Reference (JPL SBDB): H = 30.9  (a ~4 m ureilite)")
+        print("Reference (JPL SBDB): H = 30.72 (a ~4 m ureilite)")
 
     # ── 3. Propagate forward through atmospheric entry ──────────────
     # IAS15 step size auto-bottoms out as Earth's gravity tightens; the
@@ -88,7 +88,7 @@ def main() -> None:
     # ── 4. Predicted entry: atmospheric_entry is the ~100 km
     # Karman-line crossing, the apples-to-apples comparator for the
     # Borovička+ 2010 fireball coordinates (the surface-impact event
-    # lands ~150 km downrange because the fireball exploded at ~37 km
+    # lands ~100 km downrange because the fireball exploded at ~37 km
     # altitude). ────────────────────────────────────────────────────
     print("\nPredicted atmospheric entry (empyrean):")
     ae = prop.events.atmospheric_entries
