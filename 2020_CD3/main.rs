@@ -132,7 +132,6 @@ fn main() -> empyrean::Result<()> {
 
     Ok(())
 }
-// empyrean:snippet:end
 
 /// The geocentric minimum through the capture, from the propagated
 /// states: the daily samples minus Earth's position at the same epochs.
@@ -162,3 +161,4 @@ fn geocentric_minimum(
     }
     Ok(())
 }
+// empyrean:snippet:end

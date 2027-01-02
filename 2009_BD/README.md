@@ -33,11 +33,10 @@ precise NEO ephemeris has to carry.
    `FIRST_NIGHT = "2009-01-16"` and `LAST_NIGHT = "2011-06-20T23:59"`, JPL's
    first and last night, so rows the MPC adds outside that arc cannot move
    the numbers. A cold fit of position and velocity alone, with the engine's
-   default weighting (the VFCC2017 preset, station floors, with nightly
-   de-weighting within 0.5 days), is the seed only: it rejected 68 of the 190
-   observations (the 2011 apparition misfits without radiation pressure), so
-   its RMS and chi-squared are not comparable with the fit below, which uses
-   all 190.
+   default weighting (the EMPYREAN preset: the station sigmas of Veres et al.
+   2017, and CCD nights of more than four observations de-weighted), is the
+   seed only: it rejected 3 of the 190 observations, so its RMS and chi-squared
+   are not comparable with the fit below, which uses all 190.
 
 2. **Writes JPL's solution in its own units.** JPL ships the push as the
    Marsden radial and transverse terms A1 and A2 with an r⁻² law (SBDB,
@@ -52,33 +51,30 @@ precise NEO ephemeris has to carry.
 3. **Fits A1 and A2 with the state**, the set JPL solves, from wide priors
    and not from JPL's solution (1e-2 au and 1e-4 au/d on the state, 1e-9 and
    1e-11 au/d² on A1 and A2, about 20 and 10 times JPL's values; the fit
-   keeps 0.01% and 0.02% of those priors' information). A3 is held at zero by
-   a 1e-14 au/d² prior because the engine's refine has no per-axis
-   fixed/solved switch today; its posterior is the prior (A3 = -1.4e-17 ± 1.0e-14
-   au/d², printed beside A1 and A2) and contributes nothing, as JPL's A3 = 0.
-   Two parameters are fitted, A1 and A2. All 190 observations are used, with a reduced chi-squared
-   of 0.174 and an RMS of 0.408 arcsecond in right ascension and 0.553 in
-   declination. The fit gives A1 = 5.3508e-11 ± 9.23e-12 au/d², which is an
-   area-to-mass ratio of 2.3515e-4 ± 4.05e-5 m²/kg (A1 divided by K), and
-   A2 = -1.1598e-12 ± 1.41e-13 au/d². The sigmas are formal under the default
-   weights (reduced chi-squared 0.17); scaled to the residuals they are
-   3.85e-12 and 5.90e-14 au/d² (the default weights are about 2.4 times looser
+   keeps 0.01% and 0.02% of those priors' information). A3 is held
+   fixed at zero, as in JPL's solution. All 190 observations are used, with a
+   reduced chi-squared of 0.185 and an RMS of 0.416 arcsecond in right
+   ascension and 0.542 in declination. The fit gives
+   A1 = 5.2730e-11 ± 8.70e-12 au/d², which is an
+   area-to-mass ratio of 2.3174e-4 ± 3.83e-5 m²/kg (A1 divided by K), and
+   A2 = -1.1080e-12 ± 1.42e-13 au/d². The sigmas are formal under the default
+   weights (reduced chi-squared 0.19); scaled to the residuals they are
+   3.75e-12 and 6.11e-14 au/d² (the default weights are about 2.3 times looser
    than the scatter).
 
-4. **Compares.** Our A1 differs from JPL's by -0.20 combined sigma and our
-   A2 by -0.08; our sigmas are 1.1 and 1.7 times JPL's. The area-to-mass
+4. **Compares.** Our A1 differs from JPL's by -0.27 combined sigma and our
+   A2 by +0.23; our sigmas are 1.0 and 1.7 times JPL's. The area-to-mass
    ratio differs from the 2012 detection ((2.97 ± 0.33)e-4 m²/kg, from a fit
-   with radiation pressure only) by -1.18 combined sigma.
+   with radiation pressure only) by -1.29 combined sigma.
 
 ## How the fit is posed
 
 The area-to-mass ratio and the radial Marsden A1 are the same force for an
 r⁻² law, and the engine treats Cr x AMRAT as the A1 axis scaled by K, so the
 script fits A1 and prints the ratio as A1 divided by K, never mixing a
-pressure constant of its own. JPL's solved set is A1 and A2; the engine's
-Marsden solve carries a third axis, A3, which a 1e-14 au/d² prior holds at
-zero (the refine has no per-axis fixed/solved switch today), so it is never
-counted among the fitted parameters.
+pressure constant of its own. JPL's solved set is A1 and A2, and so is
+this fit's: the solve names a disposition for each of A1, A2 and A3, and A3
+is fixed.
 The A1 axis also absorbs the radial component of the Yarkovsky effect, and
 the reflectivity coefficient Cr, so the ratio is an equivalent, not a mass.
 
@@ -97,23 +93,23 @@ the reflectivity coefficient Cr, so the ratio is an equivalent, not a mass.
 
 ```
 190 optical observations from 24 stations, 2009-01-16 to 2011-06-20
-Weighting: the engine default, preset VFCC2017 (station floors) with nightly de-weighting within 0.5 d
-State-only fit (the seed): rejected 68 of the 190 observations; chi2/dof 0.184  RMS RA.cos(d) 0.377" Dec 0.715"  on the 122 kept
+Weighting: the engine default, preset EMPYREAN (Veres et al. 2017: station sigmas, and CCD nights of more than four observations de-weighted)
+State-only fit (the seed): rejected 3 of the 190 observations; chi2/dof 0.273  RMS RA.cos(d) 0.497" Dec 0.655"  on the 187 kept
 
 Radiation-pressure constant: K = 2.27545e-07 au/d^2 per m^2/kg (4.56e-6 N/m^2 at 1 au, the engine's)
 JPL A1 = 5.6047e-11 +/- 8.51e-12 au/d^2 = 2.4631e-04 +/- 3.74e-05 m^2/kg (SBDB solution 2022-12-20)
 JPL A2 = -1.1464e-12 +/- 8.37e-14 au/d^2 (transverse, the Yarkovsky drift)
 
-Fit with A1 and A2: converged True  chi2/dof 0.174  RMS RA.cos(d) 0.408" Dec 0.553"  (190/190 obs)
-Priors: A1 +/- 1e-09, A2 +/- 1e-11, A3 +/- 1e-14 (the hold on A3) au/d^2; the fit keeps 0.01% and 0.02% of those priors' information
-A1 = 5.3507e-11 +/- 9.23e-12 au/d^2
-  = area-to-mass ratio 2.3515e-04 +/- 4.05e-05 m^2/kg (5.8 sigma), A1 / K
-A2 = -1.1598e-12 +/- 1.41e-13 au/d^2
-A3 = -1.42e-17 +/- 1.00e-14 au/d^2 (its prior, not a fit: the engine's refine has no per-axis fixed switch)
-  scaled by the residuals (x sqrt(chi2/dof)): A1 +/- 3.85e-12, A2 +/- 5.90e-14 au/d^2
-A1: ours - JPL = -0.20 combined sigma; JPL sigma 8.51e-12, ours/JPL 1.1
-A2: ours - JPL = -0.08 combined sigma; JPL sigma 8.37e-14, ours/JPL 1.7
-Area-to-mass ratio: ours - Micheli 2012 (2.97e-04 +/- 3.30e-05 m^2/kg, radiation pressure only) = -1.18 combined sigma
+Fit with A1 and A2: converged True  chi2/dof 0.185  RMS RA.cos(d) 0.416" Dec 0.542"  (190/190 obs)
+Priors: A1 +/- 1e-09, A2 +/- 1e-11 au/d^2; the fit keeps 0.01% and 0.02% of those priors' information
+A1 = 5.2730e-11 +/- 8.70e-12 au/d^2
+  = area-to-mass ratio 2.3174e-04 +/- 3.83e-05 m^2/kg (6.1 sigma), A1 / K
+A2 = -1.1080e-12 +/- 1.42e-13 au/d^2
+A3 = 0 au/d^2, held fixed as in JPL's solution
+  scaled by the residuals (x sqrt(chi2/dof)): A1 +/- 3.75e-12, A2 +/- 6.11e-14 au/d^2
+A1: ours - JPL = -0.27 combined sigma; JPL sigma 8.51e-12, ours/JPL 1.0
+A2: ours - JPL = +0.23 combined sigma; JPL sigma 8.37e-14, ours/JPL 1.7
+Area-to-mass ratio: ours - Micheli 2012 (2.97e-04 +/- 3.30e-05 m^2/kg, radiation pressure only) = -1.29 combined sigma
 ```
 
 The scripts query the MPC live and keep the observations between

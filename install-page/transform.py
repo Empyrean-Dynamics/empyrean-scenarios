@@ -21,7 +21,8 @@ def main() -> None:
     # the state AND its packed-joint covariance through the Jacobian;
     # transform_coordinates handles bare states and refuses a
     # covariance-bearing input (a queried orbit carries one).
-    cart = empyrean.transform_orbits(orbits, CartesianOrbits)
+    # The result carries the orbits beside any warnings the transform raised.
+    cart = empyrean.transform_orbits(orbits, CartesianOrbits).orbits
 
     # Full transform: representation + frame + origin
     kep = empyrean.transform_orbits(
@@ -29,7 +30,7 @@ def main() -> None:
         KeplerianOrbits,
         frame=Frame.ICRF,
         origin=Origin.EARTH,
-    )
+    ).orbits
     # empyrean:snippet:end
     _ = (cart, kep)
 

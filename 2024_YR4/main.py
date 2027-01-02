@@ -12,7 +12,7 @@ What it does:
     2. Filters to the discovery arc (≤ ~2025-01-05) and runs a
        short-arc OD; second pass uses the full arc.
     3. Propagates both fits to the 2032 Earth encounter and reads
-       impact probabilities. Early arc surfaces ~0.16% Earth IP with a
+       impact probabilities. Early arc surfaces ~0.13% Earth IP with a
        ~10-lunar-distance miss sigma; the full arc collapses it to
        zero. Sentry's published peak was 3.1%
        on 2025-02-18. Different arc cuts give different IPs, all
@@ -27,9 +27,8 @@ Authoritative cross-checks (printed inline):
 
 from __future__ import annotations
 
-import empyrean
-
 # empyrean:snippet:start
+import empyrean
 import numpy as np
 from empyrean import Epochs, Origin, TimeScale, UncertaintyMethod
 
@@ -79,7 +78,7 @@ def main() -> None:
             end_epoch,
             [UncertaintyMethod.SECOND_ORDER],
             body_filter=[Origin.EARTH, Origin.MOON],
-        )
+        ).probabilities
         body = ips.body.to_pylist()
         miss_km = ips.miss_distance_km.to_numpy(zero_copy_only=False)
         sigma_km = ips.sigma_distance_km.to_numpy(zero_copy_only=False)

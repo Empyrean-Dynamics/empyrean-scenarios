@@ -137,7 +137,7 @@ def main():
                 MonteCarlo(n_samples=N_SAMPLES, seed=42),
             ],
             body_filter=[Origin.EARTH],
-        )
+        ).probabilities
         by_method = {ips.method[i].as_py(): i for i in range(len(ips))}
         ip_lin = ips.ip_linear[by_method["first_order"]].as_py()
         ip_2nd = ips.ip_second_order[by_method["second_order"]].as_py()
@@ -145,6 +145,7 @@ def main():
         ip_auto = next(
             v
             for v in (
+                ips.ip_mc[a].as_py(),
                 ips.ip_agm[a].as_py(),
                 ips.ip_second_order[a].as_py(),
                 ips.ip_linear[a].as_py(),

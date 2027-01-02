@@ -11,16 +11,20 @@ executed outputs, or open it in Colab with the badge above.
 
 101955 Bennu is a ~490 m near-Earth asteroid and the target of NASA's
 OSIRIS-REx sample-return mission, which deposited its sample capsule
-in Utah on 2023-09-24. Bennu is the textbook transverse non-grav A2
-detection: radar astrometry from 1999, 2005, and 2011 plus OSIRIS-REx
-spacecraft-tracking residuals constrained A2 = −4.62×10⁻¹⁴ au/d² with
-sub-1% precision (Farnocchia et al. 2021). The physical interpretation
-is Yarkovsky thermal recoil from anisotropic re-radiation of absorbed
-sunlight. The empirical Marsden A1/A2/A3 form with inverse-square g(r)
-captures Yarkovsky's leading 1/r² scaling (Farnocchia et al. 2013), and empyrean fits it here: this scenario MEASURES A2 from the
-astrometry rather than quoting it. That A2 implies an along-track drift of ~285 m
-per year (−284.6 ± 0.2 m/yr, Farnocchia et al. 2021), and over the
-50-year propagation arc to 2060 it accumulates into a ~14 km offset.
+in Utah on 2023-09-24. Bennu is the textbook case of an orbit that drifts for a
+non-gravitational reason: sunlight absorbed and re-radiated off-centre (the
+Yarkovsky effect) pushes along the track and shrinks the semi-major axis by
+284.6 ± 0.2 m per year (Farnocchia et al. 2021, from ground-based astrometry
+and OSIRIS-REx tracking). Radar made that measurable from the ground: with the
+1999, 2005 and 2011 ranging, Chesley et al. (2014) found 284 ± 1.5 m per year
+before the spacecraft arrived.
+
+This scenario measures the drift from the same kind of data instead of quoting
+it. empyrean fits the transverse Marsden coefficient A2 under an inverse-square
+law, which captures the leading 1/r² scaling of the effect (Farnocchia et al.
+2013). The number A2 depends on the law assumed (Chesley et al. publish
+-4.618×10⁻¹⁴ au/d² for an r^-2.25 law); the drift in metres per year does not, so
+that is what the script compares.
 
 The 2060 Earth encounter is the geometric event that any future-impact
 analysis is anchored on. Bennu passes ~750,000 km geocentric (about
@@ -38,27 +42,27 @@ constrained to better than 1-in-1750 cumulative probability.
    apparitions. Radar ranging pins the line-of-sight distance at about
    150 m.
 
-2. **Measures A2 with a two-stage fit.** A state-only fit over the full
-   arc would silently absorb the drift into the epoch state (aliasing
-   the very signal being measured), so the epoch state is first
-   anchored on the 1999–2000 discovery apparition (optical + its radar
-   ranging), then a joint state + Marsden refine runs over the full
-   26-year optical arc with the A-block seeded at zero and opened by a
-   Bayesian prior: radial/normal components pinned, transverse A2 wide.
-   The astrometry, not the prior, measures the drift, and the solved
-   covariance delivers an honest 1σ on it.
+2. **Measures the drift in one fit.** A state-only fit of the 1999-2000
+   discovery apparition supplies the starting orbit. Then a single fit of the
+   state and A2 takes all 603 optical and 29 radar observations. Its priors are
+   wide and independent of the data (1e-4 au and 1e-6 au/d on the state, 1e-12
+   au/d² on A2, about 20 times the signal); the starting fit's own covariance is
+   not reused, because it already holds the 1999-2000 observations and would
+   count them twice. A1 and A3 are held at zero.
 
-3. **Propagates ~72 years (2011 → 2083) at 5-day cadence.** 5-day cadence renders
-   smoothly when the camera zooms in to planet-radius scale (the
-   coarser 30-day cadence produces piecewise-linear segments that
-   are visible in the 3D viewer). Window is 2010 → 2086, which
-   captures both the 2060 Earth encounter and the 2080 follow-up
-   where covariance amplification at the 2060 close pass becomes
-   visible.
+3. **Shows what the drift does to the position**, by propagating the same
+   fitted state with and without A2. By 2035 Bennu is 445 km ahead of where it
+   would be without the drift, close to the steady growth with the square of
+   the time that a shrinking orbit gives. Later passes by the Earth reshape the
+   offset, and just before the 2060 encounter it is 1,421 km the other way.
 
-4. **Reads close approaches + per-encounter B-plane geometry.** The
+4. **Propagates ~72 years (2011 → 2083) at 5-day cadence**, smooth at
+   planet-radius zoom where a 30-day cadence shows piecewise-linear segments.
+   The span covers the 2060 Earth encounter and the 2080 follow-up.
+
+5. **Reads close approaches + per-encounter B-plane geometry.** The
    3σ semi-major of the projected uncertainty ellipse at the 2060
-   encounter is now traceable end-to-end to the fit in step 2: the
+   encounter is traceable end-to-end to the fit in step 2: the
    ellipse is exactly what this scenario's own astrometry supports,
    not a quoted catalog covariance.
 
@@ -67,56 +71,70 @@ constrained to better than 1-in-1750 cumulative probability.
 | Quantity | Reference value | Source |
 |---|---|---|
 | Diameter | ~490 m | OSIRIS-REx in-situ |
-| Marsden A2 (≈ Yarkovsky) | −4.6178×10⁻¹⁴ au/d² | Farnocchia et al. 2021 |
-| Implied along-track drift | −284.6 ± 0.2 m / year | Farnocchia et al. 2021 |
+| Semi-major-axis drift | −284.6 ± 0.2 m / year | Farnocchia et al. 2021 (with OSIRIS-REx tracking) |
+| Semi-major-axis drift | −284 ± 1.5 m / year | Chesley et al. 2014 (optical and radar to 2013) |
 | 2060 Earth CA epoch | 2060-09-23 (MJD ~73725) | JPL CAD |
-| 2060 Earth CA distance | ~750,000 km (~1.95 LD) | JPL CAD |
-| 2080 Earth CA distance | ~2.34 M km (2080-09-22) | JPL CAD |
+| 2060 Earth CA distance | 749,162 km (1.95 LD) | JPL CAD |
+| 2080 Earth CA distance | 2,338,281 km (2080-09-22) | JPL CAD |
 | Cumulative IP through 2300 | ≤ 1 in 1,750 | Farnocchia et al. 2021 |
 
 ## Expected output (rough)
 
 ```
 603 optical + 29 radar (delay/Doppler)
-Anchor (1999-2000, 217 optical + 10 radar): chi2/dof 0.31
+Anchor (1999-2000, 217 optical + 10 radar): chi2/dof 0.33
 Converged:  True
-chi2/dof:   0.315
-RMS:        RA·cos(d) 0.758"  Dec 0.348"
-Selected:   603/603
-Fitted A2 (≈ Yarkovsky) = -3.391e-14 +/- 8.2e-15 au/d^2
-Reference                 -4.618e-14 au/d^2   (Farnocchia 2021,
-                          radar-complete joint solution)
+chi2/dof:   0.201
+RMS:        RA·cos(d) 0.669"  Dec 0.342"
+Selected:   627/632
+Fitted A2 (≈ Yarkovsky) = -4.465e-14 +/- 2.4e-16 au/d^2
+Semi-major-axis drift   = -278.9 +/- 1.5 m/yr
+Reference               = -284.6 +/- 0.2 m/yr   (Farnocchia 2021, with
+                          OSIRIS-REx tracking)
+
+Along-track offset from the drift (fit, minus the same state with A2 = 0):
+  2035-01-01    +445 km
+  2060-08-29   -1421 km
 
 Close approaches (empyrean):
-  Earth   MJD 73725.025        749640 km
-  Earth   MJD 81029.167       2101705 km
+  Earth   MJD 73725.025        749205 km
+  Earth   MJD 81029.030       2317330 km
 Reference (JPL CAD nominal):
   Earth   MJD 73725 (2060-09-23)   ~750,000 km
 
 Earth B-plane geometry (empyrean):
-  MJD 73725.025  |B| =     749640 km  3-sigma semi-major =    918.6 km
-  MJD 81029.167  |B| =    2101706 km  3-sigma semi-major = 414306.3 km
-(2060 B-plane uncertainty input to any downstream resonant-return analysis; 3-sigma ellipse grows 451x by 2080.)
+  MJD 73725.025  |B| =     759839 km  3-sigma semi-major =     34.7 km
+  MJD 81029.030  |B| =    2327158 km  3-sigma semi-major =  15256.2 km
+(2060 B-plane uncertainty input to any downstream resonant-return analysis; 3-sigma ellipse grows 439x by 2080.)
 ```
 
 ## The measurement, in context
 
-The fitted A2 = −3.391×10⁻¹⁴ ± 8.2×10⁻¹⁵ au/d² is a 4.1σ detection of
-the Yarkovsky drift, consistent (1.5σ) with Farnocchia 2021's
-−4.618×10⁻¹⁴. The published value's sub-1% precision comes from a
-radar-complete joint solution plus OSIRIS-REx spacecraft tracking (data
-this scenario's two-stage ladder doesn't fold into the joint solve), so the honest comparison is sign, magnitude, and consistency,
-not equality.
+The fit gives A2 = -4.465×10⁻¹⁴ ± 2.4×10⁻¹⁶ au/d², a semi-major axis that
+shrinks by 278.9 ± 1.5 m per year. That is 2.0% less than the value with
+spacecraft tracking, and **3.8 of our sigma away**: the stated uncertainty does
+not cover the gap. Most of it has a known cause. empyrean, like JPL's Horizons
+for small bodies, includes the relativistic effect of the Sun only. Bennu passed
+close to the Earth in 1999 and 2005, and Chesley et al. (2014, Table 5) show
+that leaving out the Earth's own relativistic term weakens the fitted drift by
+4.4 m per year. The sigma describes the noise in the observations, not the
+forces left out of the model.
 
-The ~919 km 3σ semi-major at the 2060 encounter is what THIS fit's
-covariance supports: positional knowledge of ~1 part in 10³, 35 years
-out, from ground-based astrometry alone. (JPL's OSIRIS-REx-era
-solution reaches ~20 km on the same encounter.) The ~414,000 km
-uncertainty at the 2080 follow-up is gravitational covariance
-amplification at close approach made quantitative: the 3σ ellipse
-grows ~451× through the 2060 close pass (the script prints the exact
-ratio). Where Bennu actually threads the 2060 B-plane controls almost
-everything about its 22nd-century trajectory.
+Radar carries this measurement. The 2011 ranging comes 12 years after the first,
+and a drift of a few hundred metres per year in the semi-major axis has by then
+moved Bennu along its orbit by more than a hundred kilometres, against delays
+measured to about 150 metres.
+
+The same gap shows at the encounters. The 2060 miss distance, 749,205 km, is
+43 km from JPL's 749,162 km, a little more than the 3σ semi-major axis of our
+encounter ellipse (35 km). By the 2080 follow-up that ellipse is 15,256 km, about
+440 times larger, because the 2060 pass stretches it, and our miss distance of
+2,317,330 km is 20,951 km from JPL's 2,338,281 km. Where Bennu threads the 2060
+B-plane controls almost everything about its 22nd-century trajectory.
+
+|B| is the impact parameter, the distance the incoming asymptote would miss
+by without Earth's gravity, so it is larger than the closest approach
+(759,839 km against 749,205 km in 2060).
 
 ## See also
 

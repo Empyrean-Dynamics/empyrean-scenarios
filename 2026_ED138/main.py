@@ -1,4 +1,4 @@
-"""2026 ED138: a large trans-Neptunian object, 49 years of astrometry.
+"""2026 ED138: a large trans-Neptunian object, 88 years of astrometry.
 
 Reproduces the 2026ed138 explore-mode scenario from
 https://empyrean-dynamics.com/explore/2026ed138.
@@ -9,11 +9,11 @@ Run:
 
 What it does:
     1. Queries the Minor Planet Center (MPC) for 2026 ED138's astrometry and
-       prints the record; two named filters (FIRST_USABLE, LAST_NIGHT) pick the
-       observations the fit uses.
+       prints the record through the last night of the fit (LAST_NIGHT).
     2. Fits the orbit from a cold start with the engine's default weighting and
        compares it with JPL's solution element by element.
-    3. Shows what the observations from 1960 to 2009 add to the 2010-and-later arc.
+    3. Shows what the older observations add to the 2010-and-later arc: first
+       those of 1960 to 2009, then the plates of 1937 and 1954.
     4. Gives the diameter for three albedos from the paper's calibrated H_V.
     5. Follows the barycentric orbit through 1,093 years of the planetary
        ephemeris and tests the 12:7 resonance with Neptune.
@@ -48,13 +48,10 @@ from empyrean import (
 )
 from empyrean.od.result import OutputEpoch, OutputEpochMode
 
-# Two named filters on the MPC record, which is queried live below. Each keeps
-# the observations at or after / at or before a UTC time.
-# FIRST_USABLE: before 1960 empyrean 0.11 cannot convert UTC to TDB, so the
-# 1937 and 1954 plates are in the record but held out here; the release that
-# reads pre-1960 times lowers this to "1937".
-FIRST_USABLE = "1960-01-01"
-# LAST_NIGHT: the last night of JPL's solution (2026-10-29) and of the discovery
+# The first years of the three arcs compared in section 3. The last is the whole
+# record, 1937 on, which every other section uses.
+ARCS = ("2010", "1960", "1937")
+# The record is queried live below and kept through LAST_NIGHT (UTC), the last night of JPL's solution (2026-10-29) and of the discovery
 # paper's fit, so the three orbits are compared on the same end of the arc and
 # observations the MPC adds later do not move the numbers.
 LAST_NIGHT = "2026-07-11T23:59"
@@ -123,7 +120,7 @@ def fmt(value, sigma):
 def keplerian(orbit):
     k = transform_orbits(
         orbit, KeplerianOrbits, frame=Frame.ECLIPTICJ2000, origin=Origin.SUN
-    )
+    ).orbits
     c = k.coordinates
     value = np.array(
         [c.table.column(n)[0].as_py() for n in ("a", "e", "i", "raan", "ap", "ma")]
@@ -201,23 +198,19 @@ def main():
     for t in times:
         decades[t[:3] + "0s"] = decades.get(t[:3] + "0s", 0) + 1
     print("By decade: " + ", ".join(f"{d} {n}" for d, n in sorted(decades.items())))
-    held = sum(t < FIRST_USABLE for t in times)
-    print(
-        f"{held} observations before {FIRST_USABLE[:4]} held out; "
-        f"observations after {LAST_NIGHT[:10]} are not used"
-    )
+    print(f"Observations after {LAST_NIGHT[:10]} are not used. The three before 1960:")
     for t, stn, rms, note in sorted(
         zip(times, obs.stn.to_pylist(), obs.rms_ra.to_pylist(), obs.remarks.to_pylist())
     ):
-        if t < FIRST_USABLE:
+        if t < "1960":
             print(f"  {t[:10]} station {stn}, stated {rms:.2f} arcsec: {note}")
     print(f"{len(set(obs.stn.to_pylist()))} stations")
 
     # -- 2. The orbit from the modern arc ------------------------------
-    result, n_used = fit(obs, FIRST_USABLE)
+    result, n_used = fit(obs, ARCS[-1])
     s = result.summary
     print(
-        f"\nFit from {FIRST_USABLE[:4]}: {s.num_selected}/{n_used} observations, "
+        f"\nFit from {ARCS[-1]}: {s.num_selected}/{n_used} observations, "
         f'chi2/dof {s.reduced_chi2:.3f}, RMS RA.cos(d) {s.rms_ra_arcsec:.3f}" '
         f'Dec {s.rms_dec_arcsec:.3f}"'
     )
@@ -229,10 +222,8 @@ def main():
     codes = res.obs_code.to_pylist()
     applied = np.sqrt(res.residual_cov_ra.to_numpy(zero_copy_only=False))
     resid = np.abs(res.ra_residual.to_numpy(zero_copy_only=False))
-    keep = [FIRST_USABLE <= t <= LAST_NIGHT for t in times]
-    stated = obs.rms_ra.to_numpy(zero_copy_only=False)[keep]
+    stated = obs.rms_ra.to_numpy(zero_copy_only=False)
     stations = obs.stn.to_pylist()
-    stations = [c for c, k in zip(stations, keep) if k]
     for code in sorted(set(stations), key=lambda c: (-stations.count(c), c))[:6]:
         a_i = [i for i, c in enumerate(codes) if c == code]
         s_i = [i for i, c in enumerate(stations) if c == code]
@@ -245,16 +236,10 @@ def main():
             f"  {code}: {len(a_i):3d} observations, stated {stated_med:.3f}, applied "
             f"{np.median(applied[a_i]):.3f}, |residual| {np.median(resid[a_i]):.3f}"
         )
-    used = sorted(t for t in times if FIRST_USABLE <= t <= LAST_NIGHT)
-    span_years = (
-        Epochs.from_iso([used[-1]], scale=TimeScale.UTC.value)
-        .to_tdb()
-        .mjd.to_numpy()[0]
-        - Epochs.from_iso([used[0]], scale=TimeScale.UTC.value)
-        .to_tdb()
-        .mjd.to_numpy()[0]
-    ) / 365.25
-    print(f"Arc used: {used[0][:10]} to {used[-1][:10]} ({span_years:.1f} years)")
+    # The fit returns its observation times in TDB. UTC is not defined before 1960,
+    # so the span is taken from these and not from the MPC's date strings.
+    span_years = np.ptp(res.epochs.mjd_tdb()) / 365.25
+    print(f"Arc used: {min(times)[:10]} to {max(times)[:10]} ({span_years:.1f} years)")
     value, sigma = keplerian(result.orbit)
     print(
         "Elements, ecliptic J2000 at 2026-06-09 (TDB), with 1 sigma, and JPL's difference:"
@@ -271,7 +256,7 @@ def main():
         f"  {'first year':>10s} {'obs':>4s}   a (au)     arg. perihelion   mean anomaly"
     )
     rows = []
-    for first in ("2010", FIRST_USABLE):
+    for first in ARCS:
         r, n = fit(obs, first)
         _, sg = keplerian(r.orbit)
         rows.append(sg)
@@ -279,11 +264,15 @@ def main():
             f"  {first[:4]:>10s} {n:4d}   {sg[0]:.2e}   {sg[4]:.2e} deg   {sg[5]:.2e} deg"
             f'   RMS {r.summary.rms_ra_arcsec:.3f}" / {r.summary.rms_dec_arcsec:.3f}"'
         )
-    change = 100.0 * (1.0 - rows[1] / rows[0])
-    print(
-        f"  Adding the observations of {FIRST_USABLE[:4]} to 2009 lowers sigma by {change[0]:.0f}% "
-        f"(a), {change[4]:.0f}% (arg. perihelion), {change[5]:.0f}% (mean anomaly)"
-    )
+    for what, before, after in (
+        ("observations of 1960 to 2009", rows[0], rows[1]),
+        ("plates of 1937 and 1954", rows[1], rows[2]),
+    ):
+        change = 100.0 * (1.0 - after / before)
+        print(
+            f"  Adding the {what} lowers sigma by {change[0]:.0f}% "
+            f"(a), {change[4]:.0f}% (arg. perihelion), {change[5]:.0f}% (mean anomaly)"
+        )
 
     # -- 4. Size from the absolute magnitude -----------------------------
     print(
@@ -470,9 +459,8 @@ obs = main()
 # empyrean:snippet:end
 
 # Drift check, outside the snippet: the published numbers are for exactly these
-# observations: every row through LAST_NIGHT, the held-out ones and their
-# remarks included. If the MPC re-measures, deletes or adds a row through
-# LAST_NIGHT, stop instead of printing numbers for a different arc.
+# observations: every row through LAST_NIGHT. If the MPC re-measures, deletes
+# or adds one of those rows, stop instead of printing numbers for a different arc.
 EXPECTED_COUNT = 146
 EXPECTED_SHA256 = "94a296dd68c56fe2ffadd75419ee5bc6c9d29cbf65d2a70d6ce01c334fb6b04e"
 found_ids = "\n".join(sorted(obs.obs_id.to_pylist()))

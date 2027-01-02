@@ -44,6 +44,7 @@ from pathlib import Path
 import empyrean
 import numpy as np
 from empyrean import (
+    CartesianCovariance,
     CartesianOrbits,
     CovarianceKind,
     Epochs,
@@ -93,10 +94,9 @@ def separation_km(a, b):
 
 
 def _prior_joint(state6, param_vars, present_bits):
-    """Block-diagonal refine prior: the fit's state 6x6 plus one diagonal
-    prior variance per parameter axis. The AMRAT prior rides the orbit's one
-    packed joint now (bit 4 of the axis table). The removed
-    ``SRPParams.amrat_variance`` column is gone."""
+    """Block-diagonal refine prior: the state 6x6 plus one diagonal prior
+    variance per parameter axis, as the orbit's one packed joint (AMRAT is
+    bit 4 of the axis table)."""
     width = 6 + len(param_vars)
     full = np.zeros((width, width), dtype=np.float64)
     full[:6, :6] = np.asarray(state6, dtype=np.float64)
@@ -158,16 +158,21 @@ def main():
     # AMRAT is a refine-path solve: prime the fitted orbit with an SRP
     # prior wide enough for the artsat regime (~1e-2 m²/kg, 100× any
     # asteroid) so the astrometry, not the prior, drives the fit.
-    # The AMRAT prior rides the fitted orbit's packed joint (its AMRAT axis,
-    # bit 4), widening the state 6x6 to 7. The removed `amrat_variance`
-    # column is gone.
+    # The AMRAT prior rides the orbit's packed joint (its AMRAT axis, bit 4),
+    # widening the state 6x6 to 7.
+    # The state prior is wide and independent of the fit above (1e-4 au and
+    # 1e-5 au/d): that fit's own covariance already holds these observations,
+    # and it was made with no radiation pressure, so reusing it would count the
+    # data twice and hold the ratio near zero.
     srp = SRPParams.from_kwargs(amrat=[0.008], cr=[1.0])
-    state6 = fit.orbit.covariance.joint(0).state_block()
-    amrat_prior = _prior_joint(state6, [1.0e-4], present_bits=1 << 4)
+    state_prior = np.diag([1e-4**2] * 3 + [1e-5**2] * 3)
+    amrat_prior = _prior_joint(state_prior, [1.0e-4], present_bits=1 << 4)
     primed = CartesianOrbits.from_kwargs(
         orbit_id=fit.orbit.orbit_id.to_pylist(),
         object_id=fit.orbit.object_id.to_pylist(),
-        coordinates=fit.orbit.coordinates,
+        coordinates=fit.orbit.coordinates.set_column(
+            "covariance", CartesianCovariance.from_matrix(state_prior[None])
+        ),
         srp=srp,
         covariance=PackedJoints.from_joints([amrat_prior]),
     )

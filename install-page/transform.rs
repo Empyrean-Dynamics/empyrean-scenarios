@@ -17,20 +17,25 @@ fn main() -> empyrean::Result<()> {
     // the state AND its packed-joint covariance through the Jacobian;
     // transform_coordinates_single handles bare states and refuses a
     // covariance-bearing input (a queried orbit carries one).
-    let cart = ctx.transform_orbits(
-        std::slice::from_ref(&orbit),
-        Representation::Cartesian,
-        orbit.state.frame,
-        orbit.state.origin,
-    )?;
+    // The result carries the orbits beside any warnings the transform raised.
+    let cart = ctx
+        .transform_orbits(
+            std::slice::from_ref(&orbit),
+            Representation::Cartesian,
+            orbit.state.frame,
+            orbit.state.origin,
+        )?
+        .orbits;
 
     // Full transform: representation + frame + origin
-    let kep = ctx.transform_orbits(
-        std::slice::from_ref(&orbit),
-        Representation::Keplerian,
-        Frame::ICRF,
-        Origin::Earth,
-    )?;
+    let kep = ctx
+        .transform_orbits(
+            std::slice::from_ref(&orbit),
+            Representation::Keplerian,
+            Frame::ICRF,
+            Origin::Earth,
+        )?
+        .orbits;
     // empyrean:snippet:end
     let _ = (cart, kep);
     Ok(())

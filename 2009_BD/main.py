@@ -21,7 +21,7 @@ What it does:
     2. Refines that orbit with the radial and transverse Marsden
        non-gravitational terms A1 and A2 as free parameters, the set JPL
        solves, from wide priors on the state and on A1 and A2 and not from
-       JPL's solution. A3 is held at zero by a tight prior.
+       JPL's solution. A3 is held fixed at zero.
     3. Reports the fitted A1 in JPL's own units (au/d^2) beside the
        area-to-mass ratio it implies under the engine's radiation-pressure
        constant, with their sigmas, against JPL's published solution and
@@ -43,6 +43,7 @@ import sys
 import empyrean
 import numpy as np
 from empyrean import (
+    CartesianCovariance,
     CartesianOrbits,
     CovarianceKind,
     JointFunctional,
@@ -75,11 +76,9 @@ JPL_A2, JPL_A2_SIGMA = -1.14638955920583e-12, 8.37e-14
 MICHELI_AMR, MICHELI_SIGMA = 2.97e-4, 0.33e-4  # m^2/kg
 # Priors, wide on every axis and not JPL's solution: 1e-2 au and 1e-4 au/d on the
 # state, 1e-9 and 1e-11 au/d^2 on A1 and A2 (about 20 and 10 times JPL's values).
-# A3 is held at zero by a tight prior, as in JPL's solved set (A1 and A2): the
-# engine's refine has no per-axis fixed/solved switch today, so its posterior
-# is the prior and contributes nothing.
+# A3 is held fixed at zero, as in JPL's solved set (A1 and A2).
 STATE_SIGMA = (1e-2, 1e-2, 1e-2, 1e-4, 1e-4, 1e-4)
-A_SIGMA = (1e-9, 1e-11, 1e-14)  # A1, A2, A3
+A_SIGMA = (1e-9, 1e-11)  # A1, A2
 
 
 def sci(x, digits):
@@ -102,9 +101,9 @@ def main():
     config = ODConfig(solve_for=SolveForParams.STATE_ONLY)
     weighting = config.weighting
     print(
-        f"Weighting: the engine default, preset {weighting.preset.name} (station "
-        f"floors) with nightly de-weighting within "
-        f"{weighting.additional_layers[0].max_gap_days:.1f} d"
+        f"Weighting: the engine default, preset {weighting.preset.name} "
+        "(Veres et al. 2017: station sigmas, and CCD nights of more than four "
+        "observations de-weighted)"
     )
     base = empyrean.determine(obs, config=config).single()
     s0 = base.summary
@@ -131,15 +130,15 @@ def main():
     )
 
     # -- 3. Fit A1 and A2 with the state --------------------------------
-    var = np.zeros((9, 9))
+    var = np.zeros((8, 8))
     var[:6, :6] = np.diag(np.square(STATE_SIGMA))
     var[6:, 6:] = np.diag(np.square(A_SIGMA))
-    tri = [var[i, j] for i in range(9) for j in range(i + 1)]
+    tri = [var[i, j] for i in range(8) for j in range(i + 1)]
     prior = PackedJoint(
-        layout_present=0b111,  # the Marsden A1, A2, A3 axes
+        layout_present=0b011,  # the Marsden A1 and A2 axes
         layout_considered=0,
         layout_marginalized=0,
-        width=9,
+        width=8,
         tri=np.asarray(tri, dtype=np.float64),
         kind=CovarianceKind.LINEAR,
         quality=JointQuality.POSITIVE_DEFINITE,
@@ -153,7 +152,11 @@ def main():
     primed = CartesianOrbits.from_kwargs(
         orbit_id=base.orbit.orbit_id.to_pylist(),
         object_id=base.orbit.object_id.to_pylist(),
-        coordinates=base.orbit.coordinates,
+        # The state prior replaces the seed fit's covariance, which already
+        # holds these observations.
+        coordinates=base.orbit.coordinates.set_column(
+            "covariance", CartesianCovariance.from_matrix(var[None, :6, :6])
+        ),
         non_grav=NonGravParams.from_kwargs(
             a1=[0.0],
             a2=[0.0],
@@ -167,18 +170,17 @@ def main():
         ),
         covariance=PackedJoints.from_joints([prior]),
     )
-    fit = empyrean.refine(
-        primed, obs, config=ODConfig(solve_for_flags=SolveFor(marsden="solved"))
-    )
+    solve_for = SolveFor(marsden=["solved", "solved", "fixed"])  # A1, A2, A3
+    fit = empyrean.refine(primed, obs, config=ODConfig(solve_for_flags=solve_for))
     sc = fit.solved_covariance
     ng = fit.orbit.non_grav
     a1 = float(ng.a1.to_numpy(zero_copy_only=False)[0])
     a2 = float(ng.a2.to_numpy(zero_copy_only=False)[0])
     a3 = float(ng.a3.to_numpy(zero_copy_only=False)[0])
-    slot = sc.marsden_slot
-    a1_sigma = float(np.sqrt(sc.matrix[slot, slot]))
-    a2_sigma = float(np.sqrt(sc.matrix[slot + 1, slot + 1]))
-    a3_sigma = float(np.sqrt(sc.matrix[slot + 2, slot + 2]))
+    slot_a1, slot_a2, slot_a3 = sc.marsden_slots
+    assert slot_a3 is None, "A3 was solved"
+    a1_sigma = float(np.sqrt(sc.matrix[slot_a1, slot_a1]))
+    a2_sigma = float(np.sqrt(sc.matrix[slot_a2, slot_a2]))
     s = fit.summary
     print(
         f"\nFit with A1 and A2: converged {fit.converged}  "
@@ -187,8 +189,7 @@ def main():
         f"({s.num_selected}/{s.num_obs} obs)"
     )
     print(
-        f"Priors: A1 +/- {sci(A_SIGMA[0], 0)}, A2 +/- {sci(A_SIGMA[1], 0)}, "
-        f"A3 +/- {sci(A_SIGMA[2], 0)} (the hold on A3) au/d^2; "
+        f"Priors: A1 +/- {sci(A_SIGMA[0], 0)}, A2 +/- {sci(A_SIGMA[1], 0)} au/d^2; "
         f"the fit keeps {100 * (a1_sigma / A_SIGMA[0]) ** 2:.2f}% and "
         f"{100 * (a2_sigma / A_SIGMA[1]) ** 2:.2f}% of those priors' information"
     )
@@ -199,10 +200,7 @@ def main():
         f"({amr / amr_sigma:.1f} sigma), A1 / K"
     )
     print(f"A2 = {sci(a2, 4)} +/- {sci(a2_sigma, 2)} au/d^2")
-    print(
-        f"A3 = {sci(a3, 2)} +/- {sci(a3_sigma, 2)} au/d^2 (its prior, not a fit: the "
-        "engine's refine has no per-axis fixed switch)"
-    )
+    print(f"A3 = {a3:.0f} au/d^2, held fixed as in JPL's solution")
     scale = np.sqrt(s.reduced_chi2)
     print(
         f"  scaled by the residuals (x sqrt(chi2/dof)): A1 +/- {sci(a1_sigma * scale, 2)}"

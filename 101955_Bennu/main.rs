@@ -9,15 +9,37 @@
 //! ```
 //!
 //! Authoritative cross-checks (printed inline):
-//!   - A2 = -4.618e-14 au/d² (~284 m/orbit)              (Farnocchia 2021)
-//!   - 2060-09-23, geocentric ~750,000 km                (JPL CAD)
+//!   - Semi-major-axis drift -284.6 ± 0.2 m/yr           (Farnocchia 2021)
+//!   - 2060-09-23, geocentric 749,162 km                 (JPL CAD)
 
 // empyrean:snippet:start
 use empyrean::{
-    Context, Epoch, EventConfig, ODConfig, Observations, Origin, ParamDisposition,
-    PropagationConfig, SolveFor, SolveForParams, UncertaintyMethod, query_observations,
-    query_radar,
+    Context, Epoch, EventConfig, Frame, ODConfig, Observations, Orbit, Origin, ParamDisposition,
+    PropagationConfig, Representation, SolveFor, SolveForParams, UncertaintyMethod,
+    query_observations, query_radar,
 };
+
+const AU_M: f64 = 149_597_870_700.0; // the astronomical unit, m
+const GM_SUN: f64 = 2.9591220828411956e-04; // au^3/d^2 (DE440)
+
+/// Semi-major-axis drift in m/yr per unit A2 (au/d^2), for an r^-2 law.
+///
+/// The orbit average of Gauss's equation for a transverse acceleration
+/// A2 (1 au / r)^2 is da/dt = 2 A2 / (n a^2 (1 - e^2)), a in au
+/// (Farnocchia et al. 2013).
+fn drift_per_a2(ctx: &Context, orbit: &Orbit) -> empyrean::Result<f64> {
+    let k = ctx
+        .transform_orbits(
+            std::slice::from_ref(orbit),
+            Representation::Keplerian,
+            Frame::EclipticJ2000,
+            Origin::Sun,
+        )?
+        .orbits;
+    let [a, e, ..] = k.orbits[0].state.elements;
+    let n = GM_SUN.sqrt() / a.powf(1.5);
+    Ok(2.0 / (n * a * a * (1.0 - e * e)) * 365.25 * AU_M)
+}
 
 fn main() -> empyrean::Result<()> {
     let ctx = Context::from_data_dir(None)?;
@@ -65,50 +87,43 @@ fn main() -> empyrean::Result<()> {
         anchor.summary.reduced_chi2
     );
 
-    // ── 2b. Measure: joint state + A2 refine over the full 26-yr arc ─
-    // Bennu's arc constrains the TRANSVERSE component only: the A-block
-    // is seeded at zero and opened by a Bayesian prior that pins A1/A3 near
-    // zero and leaves A2 wide: the astrometry, not the prior, measures the
-    // drift. The inverse-square g(r) is the Yarkovsky convention.
-    let sigma_tight = 1e-15_f64; // au/d^2: A1/A3 pinned ~30x below the A2 signal
-    let sigma_wide = 1e-12_f64; // au/d^2: A2 unconstrained (~20x above the signal)
-    // The engine estimates a zero-seeded non-grav axis, so A2
-    // starts at exactly zero; the wide A2 prior keeps the fit data-driven
-    // (a 0 and a -4.6e-14 seed converge to the same A2).
-    let a2_seed = 0.0_f64; // estimated from zero; the data drive the value
-    // The Marsden prior rides the orbit's one packed joint now (A1/A2/A3 on
-    // present bits 0/1/2), widening the anchor's fitted state 6x6 to 9. The
-    // removed `with_nongrav_covariance` builder is gone.
-    let state6 = anchor
-        .orbit
-        .covariance
-        .as_ref()
-        .expect("anchor fit carries a state covariance joint")
-        .state_block();
-    let marsden_prior = prior_joint(
-        state6,
-        &[
-            sigma_tight * sigma_tight,
-            sigma_wide * sigma_wide,
-            sigma_tight * sigma_tight,
-        ],
-        0b111, // A1, A2, A3 axes present
-    );
-    let primed = anchor
+    // ── 2b. Measure: one joint state + A2 fit of every observation ──
+    // The anchor supplies the starting orbit and nothing else. Its own
+    // covariance already holds the 1999-2000 observations, so carrying it in
+    // as the prior would count them twice. The priors here are wide and
+    // independent instead: 1e-4 au and 1e-6 au/d on the state, 1e-12 au/d^2
+    // (~20x the signal) on A2.
+    // Bennu's arc constrains the TRANSVERSE component, so A2 alone is solved,
+    // from a zero start; A1 and A3 are held at zero. The g(r) is the exact
+    // r^-2 law. The A2 prior rides the orbit's one packed joint (bit 1).
+    let mut state_prior = [[0.0_f64; 6]; 6];
+    for (i, row) in state_prior.iter_mut().enumerate() {
+        row[i] = if i < 3 {
+            1e-4_f64.powi(2)
+        } else {
+            1e-6_f64.powi(2)
+        };
+    }
+    let mut primed = anchor
         .orbit
         .clone()
         .with_orbit_id("101955")
-        .with_nongrav(0.0, a2_seed, 0.0)
-        .with_covariance(marsden_prior);
-    let full_obs = Observations::from_arrays(&optical.iter().collect::<Vec<_>>(), &[])?;
+        .with_nongrav(0.0, 0.0, 0.0)
+        .with_g_function(1.0, 1.0, 2.0, 0.0, 0.0)
+        .with_covariance(prior_joint(state_prior, &[1e-12_f64.powi(2)], 0b010));
+    primed.state.covariance = Some(state_prior);
+    let full_obs = Observations::from_arrays(&optical.iter().collect::<Vec<_>>(), &radar)?;
     let result = ctx.refine(
         &primed,
         &full_obs,
         &ODConfig {
-            // Open the Marsden solve explicitly from the packed-joint prior;
-            // the coarse StateAndNonGrav preset does not consume it.
+            // Name what the solve does with each coefficient (A1, A2, A3).
             solve_for: SolveForParams::Explicit(SolveFor {
-                marsden: ParamDisposition::Solved,
+                marsden: [
+                    ParamDisposition::Fixed,
+                    ParamDisposition::Solved,
+                    ParamDisposition::Fixed,
+                ],
                 ..Default::default()
             }),
             ..Default::default()
@@ -121,20 +136,29 @@ fn main() -> empyrean::Result<()> {
         "RMS:        RA·cos(d) {:.3}\"  Dec {:.3}\"",
         s.rms_ra_arcsec, s.rms_dec_arcsec
     );
+    println!("Selected:   {}/{}", s.num_selected, s.num_obs);
 
     // The tagged solved covariance names each fitted parameter's slot.
     // Read σ_A2 from the A2 row rather than guessing at column order.
     let a2 = result.orbit.a2;
-    match &result.solved_covariance {
-        Some(sc) if sc.marsden_slot.is_some() => {
-            let row = sc.marsden_slot.unwrap() + 1; // Marsden block is (A1, A2, A3)
-            let sigma = sc.matrix[row][row].sqrt();
-            println!("Fitted A2 (≈ Yarkovsky) = {a2:.3e} +/- {sigma:.1e} au/d^2");
-        }
-        _ => println!("Fitted A2 (≈ Yarkovsky) = {a2:.3e} au/d^2"),
-    }
-    println!("Reference                 -4.618e-14 au/d^2   (Farnocchia 2021,");
-    println!("                          radar-complete joint solution)");
+    let sc = result
+        .solved_covariance
+        .as_ref()
+        .expect("the fit carries its solved covariance");
+    let a2_row = sc.marsden_slots[1].expect("A2 was solved"); // (A1, A2, A3)
+    let a2_sigma = sc.matrix[a2_row][a2_row].sqrt();
+    println!("Fitted A2 (≈ Yarkovsky) = {a2:.3e} +/- {a2_sigma:.1e} au/d^2");
+    // A2's value depends on the assumed fall-off with distance, the
+    // semi-major-axis drift does not, so the drift is what compares across
+    // solutions.
+    let per_a2 = drift_per_a2(&ctx, &result.orbit)?;
+    println!(
+        "Semi-major-axis drift   = {:.1} +/- {:.1} m/yr",
+        a2 * per_a2,
+        a2_sigma * per_a2
+    );
+    println!("Reference               = -284.6 +/- 0.2 m/yr   (Farnocchia 2021, with");
+    println!("                          OSIRIS-REx tracking)");
 
     // ── 3. Propagate the fitted orbit ~72 years (2011 → 2083) ───────
     // The orbit carries its fitted covariance and non-grav model, so the
@@ -153,6 +177,26 @@ fn main() -> empyrean::Result<()> {
     };
 
     let prop = ctx.propagate(std::slice::from_ref(&orbit), &epochs, &prop_config)?;
+
+    // What the drift does to Bennu's position: the same fitted state with A2
+    // set to zero, compared at two dates. The semi-major axis shrinks steadily,
+    // so the along-track offset first grows with the square of the time; later
+    // passes by the Earth then reshape it, and by 2060 it has changed sign.
+    let mut no_drift = result.orbit.clone().with_nongrav(0.0, 0.0, 0.0);
+    no_drift.covariance = None;
+    let dates = [Epoch::from_mjd_tdb(64328.0), Epoch::from_mjd_tdb(73700.0)];
+    let plain = PropagationConfig::default();
+    let with_drift = ctx.propagate(std::slice::from_ref(&result.orbit), &dates, &plain)?;
+    let without = ctx.propagate(std::slice::from_ref(&no_drift), &dates, &plain)?;
+    println!("\nAlong-track offset from the drift (fit, minus the same state with A2 = 0):");
+    for (i, date) in ["2035-01-01", "2060-08-29"].iter().enumerate() {
+        let (f, n) = (&with_drift.states[i], &without.states[i]);
+        let speed = f.velocity.iter().map(|v| v * v).sum::<f64>().sqrt();
+        let along_au: f64 = (0..3)
+            .map(|k| (f.position[k] - n.position[k]) * f.velocity[k] / speed)
+            .sum();
+        println!("  {date}  {:>+6.0} km", along_au * AU_M / 1000.0);
+    }
 
     // ── 4. Close approaches ─────────────────────────────────────────
     println!("\nClose approaches (empyrean):");
@@ -206,7 +250,6 @@ fn main() -> empyrean::Result<()> {
 
     Ok(())
 }
-// empyrean:snippet:end
 
 /// A block-diagonal refine prior: the fit's state 6x6 plus one diagonal prior
 /// variance per parameter axis (zero cross terms). The Marsden / DT / AMRAT
@@ -243,5 +286,7 @@ fn prior_joint(
         functional: empyrean::JointFunctional::State,
         provenance: empyrean::JointProvenance::Derived,
         asserted_source: None,
+        expansion_index: None,
     }
 }
+// empyrean:snippet:end

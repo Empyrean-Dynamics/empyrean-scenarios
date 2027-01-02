@@ -1,4 +1,4 @@
-//! 2026 ED138: a large trans-Neptunian object, 49 years of astrometry.
+//! 2026 ED138: a large trans-Neptunian object, 88 years of astrometry.
 //!
 //! Rust twin of `2026_ED138/main.py`. Reproduces the 2026ed138 explore-mode
 //! scenario from <https://empyrean-dynamics.com/explore/2026ed138>.
@@ -23,13 +23,10 @@ use empyrean::{
     PropagationConfig, Representation, UncertaintyMethod, query_observations,
 };
 
-// Two named filters on the MPC record, which is queried live below. Each keeps
-// the observations at or after / at or before a UTC time.
-// FIRST_USABLE: before 1960 empyrean 0.11 cannot convert UTC to TDB, so the
-// 1937 and 1954 plates are in the record but held out here; the release that
-// reads pre-1960 times lowers this to "1937".
-const FIRST_USABLE: &str = "1960-01-01";
-// LAST_NIGHT: the last night of JPL's solution (2026-10-29) and of the discovery
+// The first years of the three arcs compared in section 3. The last is the whole
+// record, 1937 on, which every other section uses.
+const ARCS: [&str; 3] = ["2010", "1960", "1937"];
+// The record is queried live below and kept through LAST_NIGHT (UTC), the last night of JPL's solution (2026-10-29) and of the discovery
 // paper's fit, so the three orbits are compared on the same end of the arc and
 // observations the MPC adds later do not move the numbers.
 const LAST_NIGHT: &str = "2026-07-11T23:59";
@@ -246,10 +243,6 @@ fn elements(x: V3, v: V3) -> [f64; 6] {
     [a, e, (h[2] / hn).acos(), raan, w, ecc - e * ecc.sin()]
 }
 
-fn iso_epoch_tdb(iso: &str) -> empyrean::Result<f64> {
-    Epoch::from_iso_utc(iso)?.mjd_tdb()
-}
-
 /// The observations from `first` through LAST_NIGHT (UTC).
 fn window(record: &[Observation], first: &str) -> Vec<Observation> {
     record
@@ -279,12 +272,14 @@ fn fit(
 
 /// Heliocentric ecliptic Keplerian elements of an orbit and their 1 sigma.
 fn keplerian(ctx: &Context, orbit: &Orbit) -> empyrean::Result<([f64; 6], [f64; 6])> {
-    let k = ctx.transform_orbits(
-        std::slice::from_ref(orbit),
-        Representation::Keplerian,
-        Frame::EclipticJ2000,
-        Origin::Sun,
-    )?;
+    let k = ctx
+        .transform_orbits(
+            std::slice::from_ref(orbit),
+            Representation::Keplerian,
+            Frame::EclipticJ2000,
+            Origin::Sun,
+        )?
+        .orbits;
     let state = &k.orbits[0].state;
     let cov = state.covariance.expect("the orbit carries a covariance");
     Ok((state.elements, std::array::from_fn(|i| cov[i][i].sqrt())))
@@ -316,15 +311,13 @@ fn main() -> empyrean::Result<()> {
     }
     let decade_text: Vec<String> = decades.iter().map(|(d, n)| format!("{d} {n}")).collect();
     println!("By decade: {}", decade_text.join(", "));
-    let held = times.iter().filter(|t| **t < FIRST_USABLE).count();
     println!(
-        "{held} observations before {} held out; observations after {} are not used",
-        &FIRST_USABLE[..4],
+        "Observations after {} are not used. The three before 1960:",
         &LAST_NIGHT[..10]
     );
     let mut old: Vec<&Observation> = record
         .iter()
-        .filter(|o| o.obs_time.as_str() < FIRST_USABLE)
+        .filter(|o| o.obs_time.as_str() < "1960")
         .collect();
     old.sort_by(|a, b| a.obs_time.cmp(&b.obs_time));
     for o in old {
@@ -342,21 +335,17 @@ fn main() -> empyrean::Result<()> {
     println!("{} stations", stations.len());
 
     // -- 2. The orbit from the modern arc ------------------------------
-    let (result, n_used) = fit(&ctx, &record, FIRST_USABLE)?;
+    let (result, n_used) = fit(&ctx, &record, ARCS[2])?;
     let s = &result.summary;
     println!(
         "\nFit from {}: {}/{n_used} observations, chi2/dof {:.3}, RMS RA.cos(d) {:.3}\" Dec {:.3}\"",
-        &FIRST_USABLE[..4],
-        s.num_selected,
-        s.reduced_chi2,
-        s.rms_ra_arcsec,
-        s.rms_dec_arcsec
+        ARCS[2], s.num_selected, s.reduced_chi2, s.rms_ra_arcsec, s.rms_dec_arcsec
     );
     println!(
         "Default weighting: stated sigma with station floors and nightly de-weighting. \
          Per station (stated sigma, sigma the fit applies, median |RA residual|, arcsec):"
     );
-    let used_obs = window(&record, FIRST_USABLE);
+    let used_obs = window(&record, ARCS[2]);
     let mut used_codes: Vec<&str> = used_obs.iter().map(|o| o.obs_code.as_str()).collect();
     used_codes.sort();
     used_codes.dedup();
@@ -394,8 +383,14 @@ fn main() -> empyrean::Result<()> {
     }
     let mut used_times: Vec<&str> = used_obs.iter().map(|o| o.obs_time.as_str()).collect();
     used_times.sort();
-    let span_years =
-        (iso_epoch_tdb(used_times[used_times.len() - 1])? - iso_epoch_tdb(used_times[0])?) / 365.25;
+    // The fit returns its observation times in TDB. UTC is not defined before
+    // 1960, so the span is taken from these and not from the MPC's date strings.
+    let mut fit_times = Vec::with_capacity(result.residuals.len());
+    for r in &result.residuals {
+        fit_times.push(r.epoch.mjd_tdb()?);
+    }
+    fit_times.sort_by(f64::total_cmp);
+    let span_years = (fit_times[fit_times.len() - 1] - fit_times[0]) / 365.25;
     println!(
         "Arc used: {} to {} ({span_years:.1} years)",
         &used_times[0][..10],
@@ -422,13 +417,13 @@ fn main() -> empyrean::Result<()> {
         "first year", "obs"
     );
     let mut rows: Vec<[f64; 6]> = Vec::new();
-    for first in ["2010", FIRST_USABLE] {
+    for first in ARCS {
         let (r, n) = fit(&ctx, &record, first)?;
         let (_, sg) = keplerian(&ctx, &r.orbit)?;
         rows.push(sg);
         println!(
             "  {:>10} {n:4}   {}   {} deg   {} deg   RMS {:.3}\" / {:.3}\"",
-            &first[..4],
+            first,
             sci(sg[0], 2),
             sci(sg[4], 2),
             sci(sg[5], 2),
@@ -436,16 +431,18 @@ fn main() -> empyrean::Result<()> {
             r.summary.rms_dec_arcsec
         );
     }
-    let change: Vec<f64> = (0..6)
-        .map(|i| 100.0 * (1.0 - rows[1][i] / rows[0][i]))
-        .collect();
-    println!(
-        "  Adding the observations of {} to 2009 lowers sigma by {:.0}% (a), {:.0}% (arg. perihelion), {:.0}% (mean anomaly)",
-        &FIRST_USABLE[..4],
-        change[0],
-        change[4],
-        change[5]
-    );
+    for (what, before, after) in [
+        ("observations of 1960 to 2009", rows[0], rows[1]),
+        ("plates of 1937 and 1954", rows[1], rows[2]),
+    ] {
+        let change = |i: usize| 100.0 * (1.0 - after[i] / before[i]);
+        println!(
+            "  Adding the {what} lowers sigma by {:.0}% (a), {:.0}% (arg. perihelion), {:.0}% (mean anomaly)",
+            change(0),
+            change(4),
+            change(5)
+        );
+    }
 
     // -- 4. Size from the absolute magnitude -----------------------------
     println!(

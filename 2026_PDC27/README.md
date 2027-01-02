@@ -42,8 +42,7 @@ notification threshold or march toward certainty.
 2. **Replay the knowledge timeline at five dates**: July 8 and July 10 (22 and
    26 observations), July 11 (28), July 12 (42: the six Rubin precovery nights
    enter all at once, as they did in the exercise) and July 31 (all 52). Each
-   date is a cold fit that honors the stated 0.1 and 0.2 arcsecond sigmas. On
-   July 10 the arc of 26 observations gives no converged solution.
+   date is a cold fit that honors the stated 0.1 and 0.2 arcsecond sigmas.
 3. **At each date, compute the 2038 impact probability four ways**: linear,
    second-order, AUTO (as resolved), and Monte Carlo (1000 samples, seeded),
    reported as hits out of N with a 95% Wilson interval, beside the
@@ -51,30 +50,35 @@ notification threshold or march toward certainty.
    notifications).
 4. **Print Epoch 1, one line per method.**
 
-The five fits and their Monte Carlo take about nine minutes (the Python and
-Rust programs each took about 9 minutes, run side by side on one machine).
+The five fits and their Monte Carlo take about a quarter of an hour (16 to 17
+minutes each for the Rust program and the notebook, run side by side with three
+threads each on a busy machine).
 
 
 ## What the numbers show
 
-The analytic estimates are per-date fits. On July 8 the linear estimate is
-0.00119 and the second-order 0.00011; the Monte Carlo has 1 hit in 1000 (95%
-Wilson interval 0.0002 to 0.0056), against the published 0.1%. On July 11 the
-linear and second-order estimates are 0.00191 and 0.00121, with 0 of 1000
-hits (interval 0 to 0.0038). On July 8 the two analytic estimates are tail
-extrapolations ten times apart; the linear one lies inside the Monte Carlo
-interval and the second-order one just below it (0.00011 against a lower end
-of 0.0002), and a thousand samples cannot narrow the interval (that needs about
-a hundred thousand, or importance sampling). On July 11 the two analytic
-estimates differ by a factor of 1.6 and both lie inside the Monte Carlo
-interval, which a thousand samples cannot narrow. When the precoveries enter on July 12 the arc grows from 28 to 42
-observations and the probability jumps to 0.16021 (linear), 0.16022 (second
-order) and 0.16093 (AUTO), with 160 of 1000 Monte Carlo hits (0.1386 to
-0.1840) against the published 16%. At Epoch 1 (all 52 observations) the
-estimates are linear 0.18707, second order 0.18707 and AUTO 0.18779, with 190
-of 1000 hits (0.1669 to 0.2155) against the published 19%. Every Monte Carlo
-interval contains the published value, which on July 8 is nearly vacuous: an
-interval that wide contains almost any probability near one in a thousand.
+The analytic estimates are per-date fits. Before the precoveries the
+probability is a tail, and the methods disagree about it:
+
+- **July 8:** linear 0.00119, second order 0.00034 and AUTO 0.00059, with no
+  Monte Carlo hit in 1000 (95% Wilson interval 0 to 0.0038), against the
+  published 0.1%.
+- **July 10:** 0.00167, 0.00092 and 0.00024, again with no hit.
+- **July 11:** 0.00191, 0.00122 and 0.00035, with 2 hits (0.0005 to 0.0073).
+  The linear and second-order estimates lie inside that interval and AUTO lies
+  just below it.
+
+A thousand samples cannot settle probabilities this small; that needs about a
+hundred thousand, or importance sampling.
+
+When the precoveries enter on July 12 the arc grows from 28 to 42 observations
+and the probability jumps to 0.16020 (linear), 0.16021 (second order) and
+0.16091 (AUTO), with 149 of 1000 Monte Carlo hits (0.1283 to 0.1724) against
+the published 16%. At Epoch 1 (all 52 observations) the estimates are linear
+0.18707, second order 0.18708 and AUTO 0.18779, with 174 of 1000 hits (0.1518
+to 0.1987) against the published 19%. Every Monte Carlo interval contains the
+published value, which on July 8 is nearly vacuous: an interval that wide
+contains almost any probability near one in a thousand.
 
 ## The data
 
@@ -130,17 +134,17 @@ astrometry file, unmodified, with this attribution.
 52 synthetic observations (JPL CNEOS, Epoch 1)
 
 knowledge date  n_obs     linear  2nd-order       auto  Monte Carlo hits/N  95% Wilson interval   published (CNEOS/IAWN)
-2026-07-08     22    0.00119    0.00011    0.00010      1/1000       [0.0002, 0.0056]   0.001
-2026-07-10     26   (no converged solution)
-2026-07-11     28    0.00191    0.00121    0.00035      0/1000       [0.0000, 0.0038]
-2026-07-12     42    0.16021    0.16022    0.16093    160/1000       [0.1386, 0.1840]   0.160
-2026-07-31     52    0.18707    0.18707    0.18779    190/1000       [0.1669, 0.2155]   0.190
+2026-07-08     22    0.00119    0.00034    0.00059      0/1000       [0.0000, 0.0038]   0.001
+2026-07-10     26    0.00167    0.00092    0.00024      0/1000       [0.0000, 0.0038]
+2026-07-11     28    0.00191    0.00122    0.00035      2/1000       [0.0005, 0.0073]
+2026-07-12     42    0.16020    0.16021    0.16091    149/1000       [0.1283, 0.1724]   0.160
+2026-07-31     52    0.18707    0.18708    0.18779    174/1000       [0.1518, 0.1987]   0.190
 
 Epoch 1 (2026-07-31, 52 observations), impact probability for 2038-07-10 by method:
   linear        0.18707
-  second order  0.18707
+  second order  0.18708
   auto          0.18779
-  Monte Carlo   190/1000 = 0.1900, 95% Wilson interval [0.1669, 0.2155]
+  Monte Carlo   174/1000 = 0.1740, 95% Wilson interval [0.1518, 0.1987]
   published     0.190 (CNEOS / IAWN 2026-08-01)
 ```
 
