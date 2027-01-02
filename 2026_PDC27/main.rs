@@ -151,12 +151,14 @@ fn main() -> empyrean::Result<()> {
         let find = |pred: fn(&UncertaintyMethod) -> bool| ips.iter().find(|ip| pred(&ip.method));
         let lin = find(|m| matches!(m, UncertaintyMethod::FirstOrder));
         let snd = find(|m| matches!(m, UncertaintyMethod::SecondOrder));
-        let auto = find(|m| matches!(m, UncertaintyMethod::Auto { .. }));
+        let auto = find(|m| matches!(m, UncertaintyMethod::Auto));
         let mc = find(|m| matches!(m, UncertaintyMethod::MonteCarlo { .. }));
         if let (Some(lin), Some(snd), Some(auto), Some(mc)) = (lin, snd, auto, mc) {
-            // AUTO's answer is its resolved rung: AGM when it fired,
-            // else second-order, else linear.
-            let ip_auto = if auto.ip_agm.is_finite() {
+            // AUTO's answer is its resolved rung: Monte Carlo when it
+            // climbed there, else the mixture, second order or linear.
+            let ip_auto = if auto.ip_mc.is_finite() {
+                auto.ip_mc
+            } else if auto.ip_agm.is_finite() {
                 auto.ip_agm
             } else if auto.ip_second_order.is_finite() {
                 auto.ip_second_order

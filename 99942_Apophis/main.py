@@ -33,9 +33,8 @@ Authoritative cross-checks (printed inline):
 
 from __future__ import annotations
 
-import empyrean
-
 # empyrean:snippet:start
+import empyrean
 import numpy as np
 from empyrean import (
     Epochs,
@@ -58,6 +57,12 @@ def main() -> None:
     obs = empyrean.query_observations(["99942"])
     radar = empyrean.query_radar(["99942"])
     print(f"{len(obs)} optical + {len(radar)} radar (delay/Doppler)")
+    # An occultation chord can fix the position along one direction only, which
+    # the MPC states as rmsCorr = -1 or +1. The fit needs a covariance it can
+    # invert and refuses such a row by name, so leave those rows out.
+    usable = [c is None or abs(c) < 1.0 for c in obs.rms_corr.to_pylist()]
+    obs = obs.apply_mask(usable)
+    print(f"{usable.count(False)} left out (RA and Dec errors fully correlated)")
 
     # ── 2. 9-parameter OD with non-grav ─────────────────────────────
     # Forces the (state + A1, A2, A3) solve. The hyperdual integrator
@@ -65,14 +70,7 @@ def main() -> None:
     # with no finite differencing of the 23-year arc.
     cfg = ODConfig(
         solve_for=SolveForParams.STATE_AND_NONGRAV,
-        photometry=PhotometryConfig(),  # v0.9.0: fit H/G alongside the orbit
-        # 0.10.0rc workaround (rc1 rebuilds the same engine, so it still applies): the radar+optical convergence criterion
-        # currently mis-scales the mixed optical/radar units, so the
-        # default 1e-5 tolerance is unreachable on the radar path even
-        # at machine-precision update norms. 1e-3 converges in 10
-        # iterations to the same solution (identical 9569/9577
-        # selection). Remove once fixed upstream.
-        convergence_tol=1e-3,
+        photometry=PhotometryConfig(),  # fit H/G alongside the orbit
     )
     result = empyrean.determine(
         obs, radar=radar if len(radar) else None, config=cfg
@@ -135,7 +133,7 @@ def main() -> None:
     # resolved-kind readback carries the second-order (Jet2 STT) ellipsoid
     # we asked for via SECOND_ORDER. Both are the correct marginal of the
     # 9-wide fit, and through the 2029 flyby the methods agree (linear,
-    # second-order, sigma-point and Monte Carlo all land at ~25 km), so the
+    # second-order, sigma-point and Monte Carlo all land at ~5 km), so the
     # second-order σ tracks the linear map here. Compare at the grid epoch
     # nearest the periapsis.
     au_km = 1.495_978_707e8
@@ -179,7 +177,7 @@ def main() -> None:
         ),
         methods=[UncertaintyMethod.SECOND_ORDER],
         body_filter=["Earth"],
-    )
+    ).b_planes
     print("\n2029 Earth B-plane geometry (empyrean):")
     body = b_planes.body.to_pylist()
     bt = b_planes.b_dot_t_km.to_numpy(zero_copy_only=False)

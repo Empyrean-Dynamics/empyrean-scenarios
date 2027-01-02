@@ -41,8 +41,9 @@ The CD3 event tests a propagator's ability to handle:
 3. **Counts capture events + close approaches.** The headline numbers
    are the `CaptureStart` / `CaptureEnd` events (the transitions in
    and out of gravitational capture) and the Moon close-approach
-   periapses along the way (~50 with the SBDB non-grav coefficients,
-   0 for the gravity-only control). In-capture *geocentric* passes are
+   periapses
+   along the way (12 with the SBDB non-grav coefficients, 4 for the
+   gravity-only control). In-capture *geocentric* passes are
    orbital structure around the current central body, not close
    approaches (the engine emits no CA events for them), so the
    geocentric minimum is read off the propagated states instead.
@@ -60,30 +61,53 @@ The CD3 event tests a propagator's ability to handle:
 
 ```
 Object: (2020 CD3)
-Epoch MJD TDB: 61200.0
+Epoch MJD TDB: 58914.0
 non-grav coefficients (SBDB):  A1 = 1.357e-10  A2 = 0.000e+00  A3 = 0.000e+00 au/d^2
 
 ── With SBDB non-grav (A1 = 1.357e-10) ──
 Capture starts: 1
 Capture ends:   1
-Close-approach periapses: Earth 0, Moon 36  (in-capture geocentric passes are orbital structure around the central body, not close approaches, so no events are emitted)
-Closest geocentric distance (daily-sampled states): MJD 58248.000       31260 km
+Capture window: MJD 56493.359 → MJD 58976.229  (2482.9 days, 6.80 years)
+Close-approach periapses: Earth 0, Moon 12  (in-capture geocentric passes are orbital structure around the central body, not close approaches, so no events are emitted)
+Closest geocentric distance (daily-sampled states): MJD 58248.000       31026 km
 
 ── Gravity-only control (A1 = A2 = A3 = 0) ──
-Capture starts: 1
-Capture ends:   0
-Close-approach periapses: Earth 0, Moon 0  (in-capture geocentric passes are orbital structure around the central body, not close approaches, so no events are emitted)
-Closest geocentric distance (daily-sampled states): MJD 58655.000        6376 km
+Capture starts: 2
+Capture ends:   2
+Capture window: MJD 57951.458 → MJD 58010.493  (59.0 days, 0.16 years)
+Close-approach periapses: Earth 0, Moon 4  (in-capture geocentric passes are orbital structure around the central body, not close approaches, so no events are emitted)
+Closest geocentric distance (daily-sampled states): MJD 58893.000       86846 km
 
 Reference: capture period ~2017-2020 (Fedorets+ 2020).
 ```
 
-The exact number of close approaches depends on the detection
-threshold, the cadence, and (on a chaotic
-temporarily-captured orbit) the live astrometry itself; this fixture uses 1-day samples
-plus encounter dense-output, which currently produces ~50 detected
-Moon periapses with non-grav forces enabled (0 for the gravity-only
-control, which stays captured for the whole window).
+## What the capture start does and does not say
+
+The end of the capture (MJD 58976, 2020-05-07 by the energy test) comes 62
+days after the solution's epoch and is well determined. The start is not. The
+script's capture begins at MJD 56493 (2013-07-20), about four years before the
+~2017 of Fedorets et al. 2020, and before JPL's own trajectory (Horizons,
+solution 27), which becomes bound between 2017-09-04 and 2017-12-13.
+
+The difference comes from Earth's gravity field. JPL integrates this object
+with a degree and order 4 field within 0.1 au of Earth; the engine's standard
+force model carries the zonal terms J2 to J4 only. Flown backward from the same
+state, the two agree to better than a meter until the pass of 2020-02-14 at
+87,000 km from Earth, which separates them by 0.3 km, and every earlier pass
+multiplies the difference:
+
+| Date | Distance from JPL's trajectory |
+|---|---|
+| 2020-02-16, before the first close pass (backward) | 0.0004 km |
+| 2020-02-11, after it | 0.33 km |
+| 2019-08-05 | 129 km |
+| 2019-01-17 | 5,000 km |
+| 2018-03-23 | 13,500 km |
+| 2017-09-04 | 575,000 km |
+
+Read the events as a demonstration of the capture detector on a chaotic orbit.
+The counts of events and Moon periapses before 2019 depend on the force model
+and on the live SBDB solution, and are not a history of the object.
 
 ## See also
 

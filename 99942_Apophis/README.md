@@ -31,7 +31,10 @@ risk list on 2021-02-21.
 1. **Pulls all available MPC astrometric observations.** Arecibo
    and Goldstone radar delay/Doppler from 2005 to 2021 (50 measurements)
    plus optical measurements going back to discovery: roughly 9,500
-   observations spanning a 23-year arc.
+   observations spanning a 23-year arc. Occultation rows whose RA and Dec
+   errors are stated as fully correlated (rmsCorr of −1 or +1) are left out,
+   because the fit needs a covariance it can invert; the script prints how
+   many (one today).
 
 2. **Runs `empyrean.determine` with 9-parameter solve.**
    `solve_for=STATE_AND_NONGRAV` forces the converged orbit to carry
@@ -51,7 +54,7 @@ risk list on 2021-02-21.
    Tensors carry the second-order term; the projected covariance at
    the 2029 encounter is the correct marginal of the 9-wide fit.
    Through this flyby the linear, second-order, sigma-point and
-   Monte-Carlo methods agree (~25 km).
+   Monte-Carlo methods agree (~5 km).
 
 4. **Reads close approaches + B-plane geometry.** Headline numbers:
    geocentric distance + epoch of the 2029 flyby, B·R / B·T components,
@@ -71,7 +74,7 @@ risk list on 2021-02-21.
 
 The 2029 flyby is the geometric event that any future-impact analysis
 is anchored on. The script's printed B-plane uncertainty (3σ semi-major
-~47 km for the 9-parameter state + non-grav solve) is the
+~16 km for the 9-parameter state + non-grav solve) is the
 input geometry that downstream resonant-return / keyhole analyses
 (Valsecchi-Rossi-Milani 2003) consume, and empyrean produces the input;
 the keyhole catalog itself is a separate roadmap item.
@@ -80,30 +83,31 @@ the keyhole catalog itself is a separate roadmap item.
 
 ```
 9530 optical + 50 radar (delay/Doppler)
+1 left out (RA and Dec errors fully correlated)
 Converged:  True
-chi2/dof:   0.080
-RMS:        RA·cos(d) 0.514"  Dec 0.473"
-Selected:   9572/9580
-Fitted A1 = -3.984e-12  A2 = -2.848e-14
+chi2/dof:   0.069
+RMS:        RA·cos(d) 0.508"  Dec 0.466"
+Selected:   9567/9579
+Fitted A1 = -3.343e-12  A2 = -2.863e-14
 Reference  A1 = 5.000e-13     A2 = -2.902e-14   (JPL SBDB)
 Fitted H  = 18.39 +/- 0.20  (model PhotometryModel.HG12, chi2_r 1.81)
 Reference  H = 19.09   (JPL SBDB)
 
 Close approaches (empyrean):
-  Earth   MJD 62239.90709         38016 km
-  Moon    MJD 62240.60579         95941 km
+  Earth   MJD 62239.90709         38015 km
+  Moon    MJD 62240.60579         95946 km
 Reference (JPL CAD):
   Earth   MJD 62239.907    38,011 km    (2029-04-13 21:46 UT)
 
 Flyby covariance readback (empyrean, grid MJD 62240.000):
-  bare linear        sigma_pos =         25 km
-  resolved second_order sigma_pos =         25 km
+  bare linear        sigma_pos =          5 km
+  resolved second_order sigma_pos =          5 km
   2nd-order mean shift |dmu_prop| =        0 km
 
 2029 Earth B-plane geometry (empyrean):
-  B*T =     -37502 km
-  B*R =      -6232 km
-  3-sigma semi-major =     46.8 km
+  B*T =     -48063 km
+  B*R =      -4826 km
+  3-sigma semi-major =     15.8 km
 (B-plane uncertainty input to any downstream resonant-return analysis.)
 ```
 

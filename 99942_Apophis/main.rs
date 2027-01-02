@@ -57,9 +57,21 @@ fn main() -> empyrean::Result<()> {
         radar.len()
     );
 
+    // An occultation chord can fix the position along one direction only, which
+    // the MPC states as rmsCorr = -1 or +1. The fit needs a covariance it can
+    // invert and refuses such a row by name, so leave those rows out.
+    let usable: Vec<_> = optical
+        .iter()
+        .filter(|o| o.rms_corr.is_none_or(|c| c.abs() < 1.0))
+        .collect();
+    println!(
+        "{} left out (RA and Dec errors fully correlated)",
+        optical.len() - usable.len()
+    );
+
     // Fold both ADES tables into a single observation set. When the
     // radar query comes back empty the fit is optical-only.
-    let observations = Observations::from_arrays(&optical.iter().collect::<Vec<_>>(), &radar)?;
+    let observations = Observations::from_arrays(&usable, &radar)?;
 
     // ── 2. 9-parameter OD with non-grav ─────────────────────────────
     // Forces the (state + A1, A2, A3) solve. The hyperdual integrator
@@ -67,12 +79,6 @@ fn main() -> empyrean::Result<()> {
     // with no finite differencing of the 23-year arc.
     let od_config = ODConfig {
         solve_for: SolveForParams::StateAndNonGrav,
-        // 0.10.0rc workaround (rc1 rebuilds the same engine, so it still applies): the radar+optical convergence criterion
-        // currently mis-scales the mixed optical/radar units, so the
-        // default 1e-5 tolerance is unreachable on the radar path. 1e-3
-        // converges in 10 iterations to the same solution. Remove once
-        // fixed upstream.
-        convergence_tol: 1e-3,
         ..Default::default()
     };
 
@@ -139,7 +145,7 @@ fn main() -> empyrean::Result<()> {
     // carries the second-order (Jet2 STT) ellipsoid we asked for via
     // `UncertaintyMethod::SecondOrder`. Both are the correct marginal of
     // the 9-wide fit, and through the 2029 flyby the methods agree (linear,
-    // second-order, sigma-point and Monte Carlo all land at ~25 km), so the second-order σ tracks the linear map here. Compare
+    // second-order, sigma-point and Monte Carlo all land at ~5 km), so the second-order σ tracks the linear map here. Compare
     // at the grid epoch nearest the periapsis.
     let ca_mjd = prop
         .events

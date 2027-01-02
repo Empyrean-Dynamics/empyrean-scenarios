@@ -1,6 +1,6 @@
 [package]
 name = "empyrean-scenarios"
-version = "0.11.0"
+version = "0.12.0-dev"
 edition = "2024"
 rust-version = "1.90.0"
 authors = ["Joachim Moeyens <moeyensj@gmail.com>"]
@@ -127,5 +127,9 @@ path = "install-page/epochs.rs"
 # Sole physics dep: every scenario script imports only from the
 # public `empyrean` crate surface. Resolved from the published crate
 # on crates.io.
-empyrean = "=0.11.0"
+empyrean = "=0.12.0-rc.0"
 
+[lints.clippy]
+# `empyrean::Error` carries its typed detail inline and is larger than clippy's
+# threshold, so every `fn main() -> empyrean::Result<()>` here would warn.
+result_large_err = "allow"

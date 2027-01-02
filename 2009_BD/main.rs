@@ -17,7 +17,7 @@
 // empyrean:snippet:start
 use empyrean::{
     AxisLayout, Context, ODConfig, Observation, Observations, PackedJoint, ParamDisposition,
-    SolveFor, SolveForParams, WeightingLayer, query_observations,
+    SolveFor, SolveForParams, query_observations,
 };
 
 // Two named filters on the MPC record, which is queried live below. Each keeps
@@ -42,11 +42,9 @@ const MICHELI_AMR: f64 = 2.97e-4; // m^2/kg
 const MICHELI_SIGMA: f64 = 0.33e-4;
 // Priors, wide on every axis and not JPL's solution: 1e-2 au and 1e-4 au/d on the
 // state, 1e-9 and 1e-11 au/d^2 on A1 and A2 (about 20 and 10 times JPL's values).
-// A3 is held at zero by a tight prior, as in JPL's solved set (A1 and A2): the
-// engine's refine has no per-axis fixed/solved switch today, so its posterior
-// is the prior and contributes nothing.
+// A3 is held fixed at zero, as in JPL's solved set (A1 and A2).
 const STATE_SIGMA: [f64; 6] = [1e-2, 1e-2, 1e-2, 1e-4, 1e-4, 1e-4];
-const A_SIGMA: [f64; 3] = [1e-9, 1e-11, 1e-14]; // A1, A2, A3
+const A_SIGMA: [f64; 2] = [1e-9, 1e-11]; // A1, A2
 
 /// Scientific notation with the exponent padded to two digits, as Python prints.
 fn sci(x: f64, digits: usize) -> String {
@@ -94,14 +92,9 @@ fn main() -> empyrean::Result<()> {
         solve_for: SolveForParams::StateOnly,
         ..Default::default()
     };
-    let WeightingLayer::NightlyDeweighting { max_gap_days } =
-        &od_config.weighting.additional_layers[0]
-    else {
-        panic!("expected the default nightly de-weighting layer");
-    };
     println!(
-        "Weighting: the engine default, preset {:?} (station floors) with nightly de-weighting within {max_gap_days:.1} d",
-        od_config.weighting.preset
+        "Weighting: the engine default, preset {} (Veres et al. 2017: station sigmas, and CCD nights of more than four observations de-weighted)",
+        format!("{:?}", od_config.weighting.preset).to_uppercase()
     );
     let base = ctx.determine(&obs, None, &od_config)?.into_single()?;
     let s0 = &base.summary;
@@ -134,27 +127,28 @@ fn main() -> empyrean::Result<()> {
     );
 
     // -- 3. Fit A1 and A2 with the state --------------------------------
-    let mut var = [[0.0_f64; 9]; 9];
+    let mut var = [[0.0_f64; 8]; 8];
     for (i, sigma) in STATE_SIGMA.iter().enumerate() {
         var[i][i] = sigma * sigma;
     }
     for (k, sigma) in A_SIGMA.iter().enumerate() {
         var[6 + k][6 + k] = sigma * sigma;
     }
-    let tri: Vec<f64> = (0..9).flat_map(|i| var[i][..=i].to_vec()).collect();
+    let tri: Vec<f64> = (0..8).flat_map(|i| var[i][..=i].to_vec()).collect();
     let prior = PackedJoint {
         layout: AxisLayout {
-            present: 0b111, // the Marsden A1, A2, A3 axes
+            present: 0b011, // the Marsden A1 and A2 axes
             considered: 0,
             marginalized: 0,
         },
-        width: 9,
+        width: 8,
         tri,
         kind: empyrean::CovarianceKind::Linear,
         quality: empyrean::JointQuality::PositiveDefinite,
         functional: empyrean::JointFunctional::State,
         provenance: empyrean::JointProvenance::Derived,
         asserted_source: None,
+        expansion_index: None,
     };
     let mut primed = base
         .orbit
@@ -170,7 +164,11 @@ fn main() -> empyrean::Result<()> {
         &obs,
         &ODConfig {
             solve_for: SolveForParams::Explicit(SolveFor {
-                marsden: ParamDisposition::Solved,
+                marsden: [
+                    ParamDisposition::Solved,
+                    ParamDisposition::Solved,
+                    ParamDisposition::Fixed,
+                ],
                 ..Default::default()
             }),
             ..Default::default()
@@ -180,11 +178,12 @@ fn main() -> empyrean::Result<()> {
         .solved_covariance
         .as_ref()
         .expect("the fit carries a solved covariance");
-    let slot = sc.marsden_slot.expect("Marsden slot opened by the solve");
+    let [Some(slot_a1), Some(slot_a2), None] = sc.marsden_slots else {
+        panic!("expected A1 and A2 solved and A3 fixed");
+    };
     let (a1, a2, a3) = (fit.orbit.a1, fit.orbit.a2, fit.orbit.a3);
-    let a1_sigma = sc.matrix[slot][slot].sqrt();
-    let a2_sigma = sc.matrix[slot + 1][slot + 1].sqrt();
-    let a3_sigma = sc.matrix[slot + 2][slot + 2].sqrt();
+    let a1_sigma = sc.matrix[slot_a1][slot_a1].sqrt();
+    let a2_sigma = sc.matrix[slot_a2][slot_a2].sqrt();
     let s = &fit.summary;
     println!(
         "\nFit with A1 and A2: converged {}  chi2/dof {:.3}  RMS RA.cos(d) {:.3}\" Dec {:.3}\"  ({}/{} obs)",
@@ -196,10 +195,9 @@ fn main() -> empyrean::Result<()> {
         s.num_obs
     );
     println!(
-        "Priors: A1 +/- {}, A2 +/- {}, A3 +/- {} (the hold on A3) au/d^2; the fit keeps {:.2}% and {:.2}% of those priors' information",
+        "Priors: A1 +/- {}, A2 +/- {} au/d^2; the fit keeps {:.2}% and {:.2}% of those priors' information",
         sci(A_SIGMA[0], 0),
         sci(A_SIGMA[1], 0),
-        sci(A_SIGMA[2], 0),
         100.0 * (a1_sigma / A_SIGMA[0]).powi(2),
         100.0 * (a2_sigma / A_SIGMA[1]).powi(2)
     );
@@ -212,11 +210,7 @@ fn main() -> empyrean::Result<()> {
         amr / amr_sigma
     );
     println!("A2 = {} +/- {} au/d^2", sci(a2, 4), sci(a2_sigma, 2));
-    println!(
-        "A3 = {} +/- {} au/d^2 (its prior, not a fit: the engine's refine has no per-axis fixed switch)",
-        sci(a3, 2),
-        sci(a3_sigma, 2)
-    );
+    println!("A3 = {a3:.0} au/d^2, held fixed as in JPL's solution");
     let scale = s.reduced_chi2.sqrt();
     println!(
         "  scaled by the residuals (x sqrt(chi2/dof)): A1 +/- {}, A2 +/- {} au/d^2",

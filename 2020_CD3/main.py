@@ -96,10 +96,12 @@ def main() -> None:
     # different concept: they fire when the integrator switches
     # central body via the Laplace-SOI dominance test.
     def summarize(label: str, prop: empyrean.PropagationResult) -> None:
-        starts = [
-            b for b in prop.events.capture_starts.body.to_pylist() if b == "Earth"
-        ]
-        ends = [b for b in prop.events.capture_ends.body.to_pylist() if b == "Earth"]
+        def earth_epochs(events) -> list[float]:
+            mjd = events.epochs.mjd.to_pylist()
+            return [t for t, b in zip(mjd, events.body.to_pylist()) if b == "Earth"]
+
+        starts = earth_epochs(prop.events.capture_starts)
+        ends = earth_epochs(prop.events.capture_ends)
         p = prop.events.periapses
         bodies = p.body.to_pylist()
         n_earth = sum(1 for b in bodies if b == "Earth")
@@ -113,6 +115,12 @@ def main() -> None:
         print(f"\n── {label} ──")
         print(f"Capture starts: {len(starts)}")
         print(f"Capture ends:   {len(ends)}")
+        if starts and ends:
+            days = ends[0] - starts[0]
+            print(
+                f"Capture window: MJD {starts[0]:.3f} → MJD {ends[0]:.3f}  "
+                f"({days:.1f} days, {days / 365.25:.2f} years)"
+            )
         print(
             f"Close-approach periapses: Earth {n_earth}, Moon {n_moon}  "
             "(in-capture geocentric passes are orbital structure around "
@@ -130,7 +138,7 @@ def main() -> None:
         # (transform_coordinates now refuses a covariance-bearing input).
         geo = transform_orbits(
             prop.states, CartesianOrbits, origin=Origin.EARTH
-        ).coordinates
+        ).orbits.coordinates
         xs = geo.x.to_numpy(zero_copy_only=False)
         ys = geo.y.to_numpy(zero_copy_only=False)
         zs = geo.z.to_numpy(zero_copy_only=False)

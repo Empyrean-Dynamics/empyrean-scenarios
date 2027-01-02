@@ -39,6 +39,7 @@ import sys
 import empyrean
 import numpy as np
 from empyrean import (
+    CartesianCovariance,
     CartesianOrbits,
     CovarianceKind,
     Epochs,
@@ -77,7 +78,7 @@ AMRAT_SIGMA = 1e-2
 JPL_H, JPL_H_SIGMA = 31.367, 0.342
 JPL_A1, JPL_A1_SIGMA = 1.174e-10, 2.777e-11  # au/d^2, r^-2 law
 # Labeled comparison values from other scenarios.
-AMRAT_2025_010D = 0.0029  # m^2/kg, Falcon 9 stage (2025-010D scenario)
+AMRAT_2025_010D = 0.0091  # m^2/kg, Falcon 9 stage (2025-010D scenario)
 A1_2020_CD3 = 1.357e-10  # au/d^2, SBDB, natural analogue (2020 CD3 scenario)
 # The observations are queried live from the MPC and filtered to this arc: the one
 # JPL's solution of 2026-11-08 used, so later observations do not move the numbers.
@@ -103,7 +104,7 @@ def tdb_mjd_of_utc_iso(iso: str) -> float:
 def geocentric(states):
     g = transform_orbits(
         states, CartesianOrbits, frame=Frame.ECLIPTICJ2000, origin=Origin.EARTH
-    ).coordinates
+    ).orbits.coordinates
     pos = np.array([getattr(g, c).to_numpy(zero_copy_only=False) for c in "xyz"])
     vel = np.array(
         [getattr(g, c).to_numpy(zero_copy_only=False) for c in ("vx", "vy", "vz")]
@@ -154,9 +155,9 @@ def main():
     config = ODConfig(solve_for=SolveForParams.STATE_ONLY)
     weighting = config.weighting
     print(
-        f"Weighting: the engine default, preset {weighting.preset.name} (station "
-        f"floors) with nightly de-weighting within "
-        f"{weighting.additional_layers[0].max_gap_days:.1f} d"
+        f"Weighting: the engine default, preset {weighting.preset.name} "
+        "(Veres et al. 2017: station sigmas, and CCD nights of more than four "
+        "observations de-weighted)"
     )
     base = empyrean.determine(obs, config=config).single()
     s0 = base.summary
@@ -210,7 +211,11 @@ def main():
     primed = CartesianOrbits.from_kwargs(
         orbit_id=base.orbit.orbit_id.to_pylist(),
         object_id=base.orbit.object_id.to_pylist(),
-        coordinates=base.orbit.coordinates,
+        # The state prior replaces the seed fit's covariance, which already
+        # holds these observations.
+        coordinates=base.orbit.coordinates.set_column(
+            "covariance", CartesianCovariance.from_matrix(var[None, :6, :6])
+        ),
         srp=SRPParams.from_kwargs(amrat=[AMRAT_SEED], cr=[1.0]),
         covariance=PackedJoints.from_joints([prior]),
     )

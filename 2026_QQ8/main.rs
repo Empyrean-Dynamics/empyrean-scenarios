@@ -18,8 +18,7 @@
 use empyrean::{
     AxisLayout, Context, Epoch, EventConfig, Frame, JointFunctional, JointProvenance, JointQuality,
     ODConfig, Observation, Observations, Origin, PackedJoint, ParamDisposition, PropagatedState,
-    PropagationConfig, SolveFor, SolveForParams, TimeScale, UncertaintyMethod, WeightingLayer,
-    query_observations,
+    PropagationConfig, SolveFor, SolveForParams, TimeScale, UncertaintyMethod, query_observations,
 };
 
 const AU_KM: f64 = 149_597_870.7;
@@ -40,7 +39,7 @@ const JPL_H_SIGMA: f64 = 0.342;
 const JPL_A1: f64 = 1.174e-10; // au/d^2, r^-2 law
 const JPL_A1_SIGMA: f64 = 2.777e-11;
 // Labeled comparison values from other scenarios.
-const AMRAT_2025_010D: f64 = 0.0029; // m^2/kg, Falcon 9 stage (2025-010D scenario)
+const AMRAT_2025_010D: f64 = 0.0091; // m^2/kg, Falcon 9 stage (2025-010D scenario)
 const A1_2020_CD3: f64 = 1.357e-10; // au/d^2, SBDB, natural analogue (2020 CD3 scenario)
 // The observations are queried live from the MPC and filtered to this arc: the one
 // JPL's solution of 2026-11-08 used, so later observations do not move the numbers.
@@ -227,14 +226,9 @@ fn main() -> empyrean::Result<()> {
         solve_for: SolveForParams::StateOnly,
         ..Default::default()
     };
-    let WeightingLayer::NightlyDeweighting { max_gap_days } =
-        &od_config.weighting.additional_layers[0]
-    else {
-        panic!("expected the default nightly de-weighting layer");
-    };
     println!(
-        "Weighting: the engine default, preset {:?} (station floors) with nightly de-weighting within {max_gap_days:.1} d",
-        od_config.weighting.preset
+        "Weighting: the engine default, preset {} (Veres et al. 2017: station sigmas, and CCD nights of more than four observations de-weighted)",
+        format!("{:?}", od_config.weighting.preset).to_uppercase()
     );
     let base = ctx.determine(&obs, None, &od_config)?.into_single()?;
     let s0 = &base.summary;
@@ -304,6 +298,7 @@ fn main() -> empyrean::Result<()> {
         functional: JointFunctional::State,
         provenance: JointProvenance::Derived,
         asserted_source: None,
+        expansion_index: None,
     };
     let mut primed = base
         .orbit
