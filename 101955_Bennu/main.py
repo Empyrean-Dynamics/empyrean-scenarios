@@ -24,7 +24,7 @@ What it does:
        (A real first-principles Vokrouhlický thermal model is on the engine
        roadmap.)
 
-    Verified run (empyrean 0.11.0-rc.1): A2 = -3.39e-14 ± 8.2e-15 au/d², a
+    Verified run (empyrean 0.11.0): A2 = -3.39e-14 ± 8.2e-15 au/d², a
     4.1σ detection of the drift, consistent with JPL's radar-complete
     joint solution (-4.618e-14, Farnocchia 2021) at 1.5σ.
     3. Propagates the FITTED orbit ~72 years (2011-2083) at 5-day

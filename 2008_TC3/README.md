@@ -13,7 +13,7 @@ badge above.
 
 2008 TC3 was the first asteroid for which an Earth impact was
 predicted from the discovery arc itself. Discovered by Catalina Sky
-Survey on 2008-10-06, it was tracked for ~19 hours by 27 observatories
+Survey on 2008-10-06, it was tracked for ~19 hours by 29 stations
 worldwide before disappearing into the Earth's shadow. The impact
 prediction (Nubian Desert, 02:45:40 UT on 2008-10-07) was tight
 enough to recover ~600 meteorite fragments on the desert floor several
@@ -52,7 +52,7 @@ fireball-recovered fragments.
 
 | Quantity | Reference value | Source |
 |---|---|---|
-| Discovery epoch | 2008-10-06 (~19 h pre-impact) | MPC / Catalina |
+| Discovery epoch | 2008-10-06 (~20 h pre-impact) | MPC / Catalina |
 | Satellite sighting of the entry | 2008-10-07 02:45:40 UT (MJD 54746.115) | Borovička+ 2010 |
 | Engine crossing of 100 km altitude | 02:45:30.3 UTC ± 0.14 s (1σ), JPL solution 18 propagated | Farnocchia+ 2017 (Icarus 294), Table 2: 02:45:30.33 ± 0.14 s |
 | Impact location | 20.74° N, 32.16° E (Nubian Desert) | Borovička+ 2010 |
@@ -67,7 +67,7 @@ fireball-recovered fragments.
 chi2/dof:    0.143  (859/883 obs selected)
 RMS:         RA·cos(d) 1.546"  Dec 0.887"
 Photometry:  H = 31.15 +/- 0.46  (model PhotometryModel.HG12, chi2_r 1.07, 783 mags)
-Reference (JPL SBDB): H = 30.9  (a ~4 m ureilite)
+Reference (JPL SBDB): H = 30.72 (a ~4 m ureilite)
 
 Predicted atmospheric entry (empyrean):
   MJD 54746.11568  v_rel = 12.79 km/s  alt = 100 km

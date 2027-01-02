@@ -35,8 +35,8 @@ constrained to better than 1-in-1750 cumulative probability.
 1. **Pulls the astrometry: MPC optical + JPL radar.** ~600 optical
    observations spanning 1999–2025, plus the 29 Arecibo/Goldstone
    delay/Doppler measurements from the 1999, 2005, and 2011
-   apparitions. Radar ranging pins the line-of-sight distance at the
-   ~100 m level.
+   apparitions. Radar ranging pins the line-of-sight distance at about
+   150 m.
 
 2. **Measures A2 with a two-stage fit.** A state-only fit over the full
    arc would silently absorb the drift into the epoch state (aliasing
@@ -89,13 +89,13 @@ Reference                 -4.618e-14 au/d^2   (Farnocchia 2021,
 
 Close approaches (empyrean):
   Earth   MJD 73725.025        749640 km
-  Earth   MJD 81029.167       2101703 km
+  Earth   MJD 81029.167       2101705 km
 Reference (JPL CAD nominal):
   Earth   MJD 73725 (2060-09-23)   ~750,000 km
 
 Earth B-plane geometry (empyrean):
   MJD 73725.025  |B| =     749640 km  3-sigma semi-major =    918.6 km
-  MJD 81029.167  |B| =    2101704 km  3-sigma semi-major = 414306.3 km
+  MJD 81029.167  |B| =    2101706 km  3-sigma semi-major = 414306.3 km
 (2060 B-plane uncertainty input to any downstream resonant-return analysis; 3-sigma ellipse grows 451x by 2080.)
 ```
 

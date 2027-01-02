@@ -10,7 +10,7 @@ Run:
 What it does:
     1. Reads the committed public astrometry (402 obs, Project Pluto /
        Bill Gray, public domain, compiled on his pages rather than queried from the
-       MPC) and slices the final nine-night tracking arc.
+       MPC) and slices the final nine-day tracking arc.
     2. Fits a geocentric orbit (heliocentric IOD is unphysical for an
        Earth-orbiting stage), then refines with the solar-radiation-
        pressure area-to-mass ratio as a solve-for parameter. For a
@@ -129,7 +129,7 @@ def main():
     obs, _ = empyrean.read_ades(str(ASTROMETRY))
     print(f"{len(obs)} public observations (Project Pluto, public domain)")
 
-    # Final pre-impact arc: nine nights, five stations, four continents.
+    # Final pre-impact arc: nine days, five stations, five continents.
     iso = obs.obs_time.to_pylist()
     final_arc = obs.apply_mask([t >= "2026-07-01" for t in iso])
     print(f"{len(final_arc)} in the final arc (2026-07-23 → 08-01)")
@@ -238,7 +238,7 @@ def main():
 
     # ── 4. Why the record is fit per arc ────────────────────────────
     # Score the final-arc orbit against the WHOLE public record. The
-    # residuals climb five orders of magnitude through two lunar
+    # residuals climb six orders of magnitude through two lunar
     # encounters and a tumbling body whose effective area changed
     # between arcs (Gray 2026; Campbell et al. 2026), consistent with
     # the per-arc solutions Project Pluto published.
@@ -275,10 +275,11 @@ def main():
         if m.any():
             rms = float(np.sqrt(np.nanmean(res_ra[m] ** 2 + res_dec[m] ** 2)))
             print(f'  {label:26s} RMS {rms:>12.2f}"')
-    print("(Five orders of magnitude across two lunar encounters and a")
+    print("(Six orders of magnitude across two lunar encounters and a")
     print(" changing tumble, consistent with the per-arc solutions")
     print(" Project Pluto published; Gray 2026, Campbell et al. 2026.)")
 
 
-main()
+if __name__ == "__main__":
+    main()
 # empyrean:snippet:end

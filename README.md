@@ -4,7 +4,7 @@
 Runnable Rust + Python walkthroughs of the explore-mode scenarios on empyrean-dynamics.com
 
 <a href="https://github.com/Empyrean-Dynamics/empyrean-scenarios/actions/workflows/ci.yml"><img src="https://github.com/Empyrean-Dynamics/empyrean-scenarios/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-<a href="https://pypi.org/project/empyrean/"><img src="https://img.shields.io/badge/empyrean-0.11.0rc1-1a1a2e?style=flat-square" alt="empyrean version"></a>
+<a href="https://pypi.org/project/empyrean/"><img src="https://img.shields.io/badge/empyrean-0.11.0-1a1a2e?style=flat-square" alt="empyrean version"></a>
 <br>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-BSD--3--Clause-blue.svg?style=flat-square" alt="License"></a>
 <a href="https://doi.org/10.5281/zenodo.21315115"><img src="https://zenodo.org/badge/1228940802.svg" alt="DOI"></a>
@@ -95,8 +95,8 @@ python 99942_Apophis/main.py             # or 101955_Bennu/main.py, 2008_TC3/mai
 
 **Notebooks:** every scenario's `main.ipynb` renders on GitHub with its
 executed outputs (no install needed to read the numbers) and carries
-an Open-in-Colab badge to run it in the browser (first run downloads
-the ~740 MB kernel set).
+an Open-in-Colab badge to run it in the browser (setting it up
+downloads the ~860 MB kernel set).
 ```bash
 jupyter lab 99942_Apophis/main.ipynb     # or any other scenario
 ```

@@ -112,7 +112,7 @@ identically (a design-time check outside these scripts, over 2026 to 2028).
 | Closest approach | 2026-08-18T23:45 TDB, 0.00359 au, 1.15 km/s | JPL close-approach table |
 | Capture test | negative geocentric energy within three Hill radii | Granvik, Vaubaillon and Jedicke 2012 |
 | Captured orbiter test | at least one revolution of Earth in the Sun-Earth rotating frame | Fedorets, Granvik and Jedicke 2017 |
-| Timing sigmas of the passes | 1965: 4,820 min; 1994: 8.3; 2058: 24.7; 2083: 12,900 | JPL close-approach table (formal) |
+| Timing sigmas of the passes | 1965: 4,820 min; 1994: 8.3; 2058: 24.7; 2083: 12,900 | JPL close-approach table (formal), solution 2026-11-08 |
 | Astrometry | 39 optical observations to 2026-11-07 | Minor Planet Center |
 
 ## Expected output

@@ -106,7 +106,7 @@ JPL A2 = -1.1464e-12 +/- 8.37e-14 au/d^2 (transverse, the Yarkovsky drift)
 
 Fit with A1 and A2: converged True  chi2/dof 0.174  RMS RA.cos(d) 0.408" Dec 0.553"  (190/190 obs)
 Priors: A1 +/- 1e-09, A2 +/- 1e-11, A3 +/- 1e-14 (the hold on A3) au/d^2; the fit keeps 0.01% and 0.02% of those priors' information
-A1 = 5.3508e-11 +/- 9.23e-12 au/d^2
+A1 = 5.3507e-11 +/- 9.23e-12 au/d^2
   = area-to-mass ratio 2.3515e-04 +/- 4.05e-05 m^2/kg (5.8 sigma), A1 / K
 A2 = -1.1598e-12 +/- 1.41e-13 au/d^2
 A3 = -1.42e-17 +/- 1.00e-14 au/d^2 (its prior, not a fit: the engine's refine has no per-axis fixed switch)

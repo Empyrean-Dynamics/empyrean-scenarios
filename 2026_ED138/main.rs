@@ -34,7 +34,7 @@ const FIRST_USABLE: &str = "1960-01-01";
 // observations the MPC adds later do not move the numbers.
 const LAST_NIGHT: &str = "2026-07-11T23:59";
 // JPL SBDB solution of 2026-10-29 (SBDB-published values, nothing derived by
-// empyrean): 115 observations, 1937-12-30 to 2026-07-11 (an 89-year arc), ecliptic
+// empyrean): 115 observations, 1937-12-30 to 2026-07-11 (an 88.5-year arc), ecliptic
 // J2000, epoch MJD 61200 TDB (2026-06-09): a, e, i, node, argument of perihelion,
 // mean anomaly (au, degrees) and their 1 sigma.
 const JPL: [f64; 6] = [

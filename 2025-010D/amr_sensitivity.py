@@ -5,8 +5,8 @@ area-to-mass ratio held at a ladder of values, propagates each to the
 Moon, and decomposes the miss against the LRO-located crater
 (19.4759°N 266.7138°E) into along-track and cross-track components.
 The optical arc leaves AMR nearly degenerate with the gravitational
-signal (flat chi-square), and the impact site slides cross-track with
-it. That is the axis radar Doppler pins directly.
+signal (flat chi-square), and the impact site slides with it, mostly
+along the track.
 
     python amr_sensitivity.py
 """
@@ -20,18 +20,22 @@ import empyrean
 import numpy as np
 from empyrean import (
     CartesianCoordinates,
+    CartesianCovariance,
     CartesianOrbits,
     Epochs,
+    Frame,
     ODConfig,
     Origin,
     OriginPolicy,
     OriginPolicyMode,
+    PackedJoints,
     SolveFor,
     SRPParams,
     TimeScale,
     WeightingConfig,
     WeightingPreset,
 )
+from main import _prior_joint
 
 HERE = Path(__file__).parent
 CRATER = (19.4759, 266.7138)  # NASA LRO, imaged 2026-08-11/12
@@ -52,17 +56,26 @@ def main() -> None:
     fit = empyrean.determine(final_arc, config=od).single()
     end = Epochs.from_kwargs(mjd=[61258.0], scale=TimeScale.TDB.value)
 
-    # Approach heading at the surface, from the nominal solved-AMR orbit.
+    # Approach direction at the surface, from the nominal solved-AMR orbit.
     nominal = refine_fixed(fit, final_arc, od, 0.0029, solve=True)
     imp = empyrean.propagate(nominal.orbit, end).events.impacts
-    t_imp = float(imp.epoch.to_numpy(zero_copy_only=False)[0])
+    t_imp = float(imp.epochs.mjd.to_numpy(zero_copy_only=False)[0])
     st = empyrean.propagate(
         nominal.orbit,
         Epochs.from_kwargs(mjd=[t_imp - 1 / 86400], scale=TimeScale.TDB.value),
     ).states.coordinates
-    st = empyrean.transform_coordinates(st, CartesianCoordinates, origin=Origin.MOON)
-    heading = approach_heading(st)
-    print(f"approach heading at impact: {heading:.1f}° (direction of travel)\n")
+    # The approach direction needs the state only, so leave its covariance behind.
+    st = empyrean.transform_coordinates(
+        st.set_column("covariance", CartesianCovariance.nulls(len(st))),
+        CartesianCoordinates,
+        frame=Frame.ICRF,
+        origin=Origin.MOON,
+    )
+    heading, descent = approach_direction(st, t_imp)
+    print(
+        f"approach at impact: travelling toward azimuth {heading:.1f}°, "
+        f"descending at {descent:.1f}°\n"
+    )
     print(
         "AMR (m²/kg)  impact site           along-track  cross-track  total   chi²/dof"
     )
@@ -77,7 +90,7 @@ def main() -> None:
             f"  {total:5.2f} km  {ref.summary.reduced_chi2:.3f}"
         )
     print(
-        "\nEvery +0.001 m²/kg moves the site ~0.8 km cross-track while the fit\n"
+        "\nEvery +0.001 m²/kg moves the site ~0.8 km back along the track while the fit\n"
         "quality barely changes: the optical arc cannot separate SRP from\n"
         "gravity. JPL #GA1A2/21 (370 measurements to Aug 4, including 3 radar\n"
         "Doppler points) breaks that degeneracy; CNEOS's terrain-aware nominal\n"
@@ -86,14 +99,20 @@ def main() -> None:
 
 
 def refine_fixed(fit, arc, od, amr, *, solve):
-    srp = SRPParams.from_kwargs(
-        amrat=[amr], cr=[1.0], amrat_variance=[1e-4 if solve else 1e-8]
+    # The prior main.py uses: the first fit's state covariance, widened by a
+    # 1e-2 m^2/kg prior on the ratio when the ratio is solved.
+    state6 = fit.orbit.covariance.joint(0).state_block()
+    prior = (
+        _prior_joint(state6, [1e-4], present_bits=1 << 4)
+        if solve
+        else _prior_joint(state6, [], present_bits=0)
     )
     primed = CartesianOrbits.from_kwargs(
         orbit_id=fit.orbit.orbit_id.to_pylist(),
         object_id=fit.orbit.object_id.to_pylist(),
         coordinates=fit.orbit.coordinates,
-        srp=srp,
+        srp=SRPParams.from_kwargs(amrat=[amr], cr=[1.0]),
+        covariance=PackedJoints.from_joints([prior]),
     )
     cfg = ODConfig(
         solve_for_flags=SolveFor(amrat="solved" if solve else "fixed"),
@@ -103,24 +122,35 @@ def refine_fixed(fit, arc, od, amr, *, solve):
     return empyrean.refine(primed, arc, config=cfg)
 
 
-def approach_heading(st) -> float:
-    au = 149597870.7
-    r = np.array([st.x[0].as_py(), st.y[0].as_py(), st.z[0].as_py()]) * au
-    v = np.array([st.vx[0].as_py(), st.vy[0].as_py(), st.vz[0].as_py()]) * au / 86400.0
+def moon_pole(mjd_tdb) -> np.ndarray:
+    """The Moon's north pole in ICRF, to about 0.1°: the largest terms of the
+    IAU rotation model (Archinal et al. 2018)."""
+    days = mjd_tdb - 51544.5
+    node = math.radians(125.045 - 0.0529921 * days)
+    ra = math.radians(269.9949 - 3.8787 * math.sin(node))
+    dec = math.radians(66.5392 + 1.5419 * math.cos(node))
+    return np.array(
+        [math.cos(dec) * math.cos(ra), math.cos(dec) * math.sin(ra), math.sin(dec)]
+    )
+
+
+def approach_direction(st, mjd_tdb) -> tuple[float, float]:
+    """Azimuth of travel (degrees east of lunar north) and descent angle below
+    the local horizon, from a Moon-centered ICRF state."""
+    r = np.array([st.x[0].as_py(), st.y[0].as_py(), st.z[0].as_py()])
+    v = np.array([st.vx[0].as_py(), st.vy[0].as_py(), st.vz[0].as_py()])
     up = r / np.linalg.norm(r)
-    if "ecl" in str(st.frame[0]).lower():
-        pole = np.array([0.0, 0.0, 1.0])
-    else:
-        e = math.radians(23.4392911)
-        pole = np.array([0.0, -math.sin(e), math.cos(e)])
-    north = pole - np.dot(pole, up) * up
-    north /= np.linalg.norm(north)
-    east = np.cross(up, north)
-    vh = v - np.dot(v, up) * up
-    return (math.degrees(math.atan2(np.dot(vh, east), np.dot(vh, north))) + 360) % 360
+    east = np.cross(moon_pole(mjd_tdb), up)
+    east /= np.linalg.norm(east)
+    north = np.cross(up, east)
+    azimuth = math.degrees(math.atan2(np.dot(v, east), np.dot(v, north))) % 360
+    descent = math.degrees(math.asin(-np.dot(v, up) / np.linalg.norm(v)))
+    return azimuth, descent
 
 
 def decompose(lat, lon, heading):
+    """Miss from the crater in km: along the track (positive is too far) and
+    across it (positive is to the right of travel)."""
     dn = math.radians(lat - CRATER[0]) * R_MOON
     de = math.radians(lon - CRATER[1]) * R_MOON * math.cos(math.radians(CRATER[0]))
     h = math.radians(heading)

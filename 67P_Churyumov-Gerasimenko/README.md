@@ -11,10 +11,10 @@ with executed outputs, or open it in Colab with the badge above.
 ## The story
 
 67P/Churyumov-Gerasimenko is the target of ESA's Rosetta mission.
-The spacecraft rendezvoused with the comet in 2014 and accompanied it
-through the 2015 perihelion before depositing the Philae lander on
-the surface. 67P is a Jupiter-family comet with a 6.44-year orbital
-period and a perihelion distance of ~1.24 au, deep enough into the
+The spacecraft rendezvoused with the comet in August 2014, set the Philae
+lander down on its surface that November, and accompanied it through the
+2015 perihelion. 67P is a Jupiter-family comet with a 6.4-year orbital
+period and a perihelion distance of ~1.2 au, deep enough into the
 inner solar system that water-ice sublimation drives a measurable
 non-gravitational acceleration on the nucleus.
 
@@ -57,10 +57,10 @@ Yarkovsky-on-asteroids).
 
 | Quantity | Reference value | Source |
 |---|---|---|
-| Orbital period | 6.44 years | JPL SBDB |
-| Perihelion distance | 1.24 au | JPL SBDB |
-| Last perihelion | 2021-11-02 | JPL SBDB |
-| Next perihelion | 2028-05-21 | JPL SBDB |
+| Orbital period | 6.44 years (elements of 2015) | JPL SBDB, K284/1 |
+| Perihelion distance | 1.24 au in 2015, 1.21 au in 2021 and 2028 | JPL Horizons, K284/1 |
+| Last perihelion | 2021-11-02 | JPL Horizons, K284/1 |
+| Next perihelion | 2028-04-09 | JPL Horizons, K284/1 |
 | Marsden A1 | ~1×10⁻⁹ au/d² (radial) | JPL SBDB |
 | Apophis A2 magnitude (for comparison) | ~3×10⁻¹⁴ au/d² | JPL SBDB |
 
@@ -68,15 +68,15 @@ Yarkovsky-on-asteroids).
 
 ```
 non-grav coefficients (SBDB):
-  A1 = 1.042e-09 au/d^2
-  A2 = -6.740e-11 au/d^2
-  A3 = 2.961e-10 au/d^2
+  A1 = 1.043e-09 au/d^2
+  A2 = -6.734e-11 au/d^2
+  A3 = 2.960e-10 au/d^2
   DT = 45.69 d  (SBDB reference outgassing lag)
 
-11205 optical observations
+11207 optical observations
 Converged:  True
 chi2/dof:   1.342
-RMS:        RA.cos(d) 1.174"  Dec 1.108"
+RMS:        RA.cos(d) 1.173"  Dec 1.108"
 
 Fitted DT = 37.41 +/- 0.34 d
 SBDB DT   = 45.69 d

@@ -56,7 +56,7 @@ fn main() -> empyrean::Result<()> {
         obs.len()
     );
 
-    // Final pre-impact arc: nine nights, five stations, four continents.
+    // Final pre-impact arc: nine days, five stations, five continents.
     let final_arc = obs.filter_by_epoch(Some(Epoch::from_mjd_utc(61222.0)), None)?;
     println!("{} in the final arc (2026-07-23 → 08-01)", final_arc.len());
 
@@ -234,7 +234,7 @@ fn main() -> empyrean::Result<()> {
             println!("  {label:26} RMS {:>12.2}\"", (ss / n as f64).sqrt());
         }
     }
-    println!("(Five orders of magnitude across two lunar encounters and a");
+    println!("(Six orders of magnitude across two lunar encounters and a");
     println!(" changing tumble, consistent with the per-arc solutions");
     println!(" Project Pluto published; Gray 2026, Campbell et al. 2026.)");
 

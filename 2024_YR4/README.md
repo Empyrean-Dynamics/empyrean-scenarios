@@ -64,9 +64,9 @@ Discovery arc: chi2/dof = 0.081  RMS RA·cos(d) 0.183" Dec 0.234"  (170/171 obs)
 Full arc     : chi2/dof = 0.077  RMS RA·cos(d) 0.171" Dec 0.203"  (511/512 obs)
 
 2032 encounter, impact probability + miss geometry:
-  early arc  Earth   IP_linear =  0.160%  miss =   137955.9 km  sigma_d =  4034949.4 km
-  early arc  Moon    IP_linear =  0.027%  miss =   129276.6 km  sigma_d =  4499005.0 km
-  full arc   Earth   IP_linear =  0.000%  miss =   278877.5 km  sigma_d =    11812.6 km
+  early arc  Earth   IP_linear =  0.160%  miss =   137952.9 km  sigma_d =  4034948.4 km
+  early arc  Moon    IP_linear =  0.027%  miss =   129280.0 km  sigma_d =  4499014.8 km
+  full arc   Earth   IP_linear =  0.000%  miss =   278877.4 km  sigma_d =    11812.6 km
   full arc   Moon    IP_linear =  1.596%  miss =    23519.0 km  sigma_d =    12623.5 km
 
 Tagged-covariance readback at 2032 Earth perigee (MJD 63588.3481 TDB):

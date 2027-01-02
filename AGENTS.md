@@ -23,7 +23,7 @@ use the package itself.
 
 - Python: `pip install empyrean`, then `python <dir>/main.py`. Rust:
   `cargo run --release --bin <name>`. The first run downloads the kernel set
-  (about 740 MB); later runs reuse the cache.
+  (about 860 MB); later runs reuse the cache.
 - A change to one twin is a change to all three: keep the printed banners
   identical to the precision of the arithmetic, re-execute the notebook, and
   compare against the README's reference values before and after.

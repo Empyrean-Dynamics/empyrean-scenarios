@@ -64,16 +64,16 @@ Epoch MJD TDB: 61200.0
 non-grav coefficients (SBDB):  A1 = 1.357e-10  A2 = 0.000e+00  A3 = 0.000e+00 au/d^2
 
 ── With SBDB non-grav (A1 = 1.357e-10) ──
-Capture starts: 0
+Capture starts: 1
 Capture ends:   1
-Close-approach periapses: Earth 0, Moon 50  (in-capture geocentric passes are orbital structure around the central body, not close approaches, so no events are emitted)
+Close-approach periapses: Earth 0, Moon 36  (in-capture geocentric passes are orbital structure around the central body, not close approaches, so no events are emitted)
 Closest geocentric distance (daily-sampled states): MJD 58248.000       31260 km
 
 ── Gravity-only control (A1 = A2 = A3 = 0) ──
 Capture starts: 1
 Capture ends:   0
 Close-approach periapses: Earth 0, Moon 0  (in-capture geocentric passes are orbital structure around the central body, not close approaches, so no events are emitted)
-Closest geocentric distance (daily-sampled states): MJD 58929.000        6376 km
+Closest geocentric distance (daily-sampled states): MJD 58655.000        6376 km
 
 Reference: capture period ~2017-2020 (Fedorets+ 2020).
 ```
