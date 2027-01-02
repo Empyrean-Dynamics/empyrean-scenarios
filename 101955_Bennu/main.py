@@ -12,30 +12,25 @@ What it does:
        radar delay/Doppler record (1999, 2005, 2011 apparitions), the
        ranging data that anchored the classic Yarkovsky detection
        (Chesley et al. 2014).
-    2. Anchors the epoch state on the 1999-2000 discovery apparition (optical
-       plus its Arecibo/Goldstone radar ranging), then measures
-       the drift: a joint (state + Marsden A-block) refine over the full
-       26-year optical arc, with the A-block seeded at zero (the engine
-       estimates a zero-seeded non-grav axis) and opened by a Bayesian
-       prior that pins the radial/normal components and leaves the transverse
-       A2 wide. A2 IS the
-       Yarkovsky measurement: it is recovered from the astrometry with an honest
-       1σ from the solved covariance, not patched in from a published value.
-       (A real first-principles Vokrouhlický thermal model is on the engine
-       roadmap.)
-
-    Verified run (empyrean 0.11.0): A2 = -3.39e-14 ± 8.2e-15 au/d², a
-    4.1σ detection of the drift, consistent with JPL's radar-complete
-    joint solution (-4.618e-14, Farnocchia 2021) at 1.5σ.
-    3. Propagates the FITTED orbit ~72 years (2011-2083) at 5-day
+    2. Measures the drift in one fit: a state-only fit of the 1999-2000
+       discovery apparition supplies the starting orbit, then the state and
+       the transverse Marsden coefficient A2 are solved from every optical and
+       radar observation under wide, independent priors. A2 is recovered from
+       the astrometry, not patched in from a published value, and is reported
+       as the semi-major-axis drift in m/yr.
+    3. Shows what that drift does to Bennu's position by 2035 and 2060.
+    4. Propagates the FITTED orbit ~72 years (2011-2083) at 5-day
        cadence through the 2060 Earth encounter and the 2080 follow-up.
-    4. Reads out the close-approach geometry and the projected B-plane
+    5. Reads out the close-approach geometry and the projected B-plane
        3σ uncertainty at each Earth flyby.
 
-Authoritative cross-checks (printed inline):
-    - A2 = -4.618e-14 au/d² (~284 m/orbit drift)        (Farnocchia 2021)
-    - 2060-09-23, geocentric ~750,000 km                 (JPL CAD)
-    - Cumulative 22nd-century IP: ~1/1750                (Farnocchia 2021)
+    Verified run (empyrean 0.12.0-rc.0): a drift of -278.9 ± 1.5 m/yr, 2.0%
+    weaker than JPL's and 3.8σ from it. The README explains most of the gap.
+
+Authoritative cross-checks:
+    - Semi-major-axis drift -284.6 ± 0.2 m/yr            (Farnocchia 2021)
+    - 2060-09-23, geocentric 749,162 km                  (JPL CAD)
+    - Cumulative impact probability through 2300: 1/1750 (Farnocchia 2021)
 """
 
 from __future__ import annotations
@@ -44,24 +39,33 @@ from __future__ import annotations
 import empyrean
 import numpy as np
 from empyrean import (
+    CartesianCovariance,
+    CartesianOrbits,
     CovarianceKind,
     Epochs,
+    Frame,
     JointFunctional,
     JointProvenance,
     JointQuality,
+    KeplerianOrbits,
     NonGravParams,
     ODConfig,
+    Origin,
     PackedJoint,
     PackedJoints,
     SolveFor,
     SolveForParams,
     TimeScale,
     UncertaintyMethod,
+    transform_orbits,
 )
+
+AU_M = 149_597_870_700.0  # the astronomical unit, m
+GM_SUN = 2.9591220828411956e-04  # au^3/d^2 (DE440)
 
 
 def _prior_joint(state6, param_vars, present_bits):
-    """Block-diagonal refine prior: the fit's state 6x6 plus one diagonal
+    """Block-diagonal refine prior: a state 6x6 plus one diagonal
     prior variance per parameter axis (zero cross terms). The Marsden / DT /
     AMRAT prior rides the orbit's one packed joint now (bit 0=A1, 1=A2, 2=A3,
     3=DT, 4=AMRAT). The removed ``NonGravParams.covariance`` /
@@ -87,6 +91,21 @@ def _prior_joint(state6, param_vars, present_bits):
         provenance=JointProvenance.DERIVED,
         asserted_source=None,
     )
+
+
+def drift_per_a2(orbit) -> float:
+    """Semi-major-axis drift in m/yr per unit A2 (au/d^2), for an r^-2 law.
+
+    The orbit average of Gauss's equation for a transverse acceleration
+    A2 (1 au / r)^2 is da/dt = 2 A2 / (n a^2 (1 - e^2)), a in au
+    (Farnocchia et al. 2013).
+    """
+    k = transform_orbits(
+        orbit, KeplerianOrbits, frame=Frame.ECLIPTICJ2000, origin=Origin.SUN
+    ).orbits.coordinates.table
+    a, e = k.column("a")[0].as_py(), k.column("e")[0].as_py()
+    n = GM_SUN**0.5 / a**1.5
+    return 2.0 / (n * a**2 * (1.0 - e**2)) * 365.25 * AU_M
 
 
 def main() -> None:
@@ -126,61 +145,54 @@ def main() -> None:
         f"chi2/dof {anchor.summary.reduced_chi2:.2f}"
     )
 
-    # ── 2b. Measure: joint state + A2 refine over the full 26-yr arc ─
-    # Bennu's arc constrains the TRANSVERSE component only: the A-block
-    # is seeded at ZERO and opened by a Bayesian prior that pins A1/A3
-    # near zero and leaves A2 wide: the astrometry, not the prior,
-    # measures the drift. All-zero g(r) constants select the exact
-    # inverse-square law (the Yarkovsky convention). The Marsden prior now
-    # rides the orbit's one packed joint (bits 0/1/2), widening the anchor's
-    # fitted state 6x6 to 9. The removed NonGravParams.covariance is gone.
-    sigma_tight = 1e-15  # au/d^2: A1/A3 pinned ~30x below the A2 signal
-    sigma_wide = 1e-12  # au/d^2: A2 unconstrained (~20x above the signal)
-    # The engine estimates a zero-seeded non-grav axis, so A2
-    # starts at exactly zero; the wide A2 prior keeps the fit data-driven
-    # (a 0 and a -4.6e-14 seed converge to the same A2).
-    a2_seed = 0.0  # au/d^2: estimated from zero; the data drive the value
-    state6 = anchor.orbit.covariance.joint(0).state_block()
-    marsden_prior = _prior_joint(
-        state6,
-        [sigma_tight**2, sigma_wide**2, sigma_tight**2],
-        present_bits=0b111,  # A1, A2, A3 axes present
-    )
-    primed = anchor.orbit.set_column(
-        "non_grav",
-        NonGravParams.from_kwargs(
-            a1=[0.0],
-            a2=[a2_seed],
-            a3=[0.0],
-            model=["inverse_square"],
+    # ── 2b. Measure: one joint state + A2 fit of every observation ──
+    # The anchor supplies the starting orbit and nothing else. Its own
+    # covariance already holds the 1999-2000 observations, so carrying it in
+    # as the prior would count them twice. The priors here are wide and
+    # independent instead: 1e-4 au and 1e-6 au/d on the state, 1e-12 au/d^2
+    # (~20x the signal) on A2.
+    # Bennu's arc constrains the TRANSVERSE component, so A2 alone is solved,
+    # from a zero start; A1 and A3 are held at zero. "inverse_square" is the
+    # exact r^-2 law. The A2 prior rides the orbit's one packed joint (bit 1).
+    state_prior = np.diag([1e-4**2] * 3 + [1e-6**2] * 3)
+    primed = CartesianOrbits.from_kwargs(
+        orbit_id=["101955"],
+        object_id=["101955"],
+        coordinates=anchor.orbit.coordinates.set_column(
+            "covariance", CartesianCovariance.from_matrix(state_prior[None])
         ),
-    ).set_column("covariance", PackedJoints.from_joints([marsden_prior]))
-    # Open the Marsden solve explicitly. The coarse STATE_AND_NONGRAV preset
-    # reaches the same posterior from this prior; the explicit form names the
-    # axis being solved. The engine estimates the A2 axis from the
-    # zero seed above (an earlier candidate left it silently at the seed); the
-    # wide prior and the astrometry set the value.
-    cfg = ODConfig(solve_for_flags=SolveFor(marsden="solved"))
-    result = empyrean.refine(primed, obs, config=cfg)
+        non_grav=NonGravParams.from_kwargs(
+            a1=[0.0], a2=[0.0], a3=[0.0], model=["inverse_square"]
+        ),
+        covariance=PackedJoints.from_joints(
+            [_prior_joint(state_prior, [1e-12**2], present_bits=0b010)]
+        ),
+    )
+    # Name what the solve does with each Marsden coefficient (A1, A2, A3).
+    cfg = ODConfig(solve_for_flags=SolveFor(marsden=["fixed", "solved", "fixed"]))
+    result = empyrean.refine(primed, obs, radar=radar, config=cfg)
     s = result.summary
     print(f"Converged:  {result.converged}")
     print(f"chi2/dof:   {s.reduced_chi2:.3f}")
     print(f'RMS:        RA·cos(d) {s.rms_ra_arcsec:.3f}"  Dec {s.rms_dec_arcsec:.3f}"')
     print(f"Selected:   {s.num_selected}/{s.num_obs}")
 
-    ng = result.orbit.non_grav
-    a2 = ng.a2.to_numpy(zero_copy_only=False)[0]
     # The tagged solved covariance names each fitted parameter's slot.
     # Read σ_A2 from the A2 row rather than guessing at column order.
+    a2 = result.orbit.non_grav.a2.to_numpy(zero_copy_only=False)[0]
     sc = result.solved_covariance
-    if sc is not None and sc.marsden_slot is not None:
-        a2_row = sc.marsden_slot + 1  # Marsden block is (A1, A2, A3)
-        a2_sigma = float(sc.matrix[a2_row, a2_row]) ** 0.5
-        print(f"Fitted A2 (≈ Yarkovsky) = {a2:.3e} +/- {a2_sigma:.1e} au/d^2")
-    else:
-        print(f"Fitted A2 (≈ Yarkovsky) = {a2:.3e} au/d^2")
-    print("Reference                 -4.618e-14 au/d^2   (Farnocchia 2021,")
-    print("                          radar-complete joint solution)")
+    a2_row = sc.marsden_slots[1]  # (A1, A2, A3)
+    a2_sigma = float(sc.matrix[a2_row, a2_row]) ** 0.5
+    print(f"Fitted A2 (≈ Yarkovsky) = {a2:.3e} +/- {a2_sigma:.1e} au/d^2")
+    # A2's value depends on the assumed fall-off with distance, the
+    # semi-major-axis drift does not, so the drift is what compares across
+    # solutions.
+    per_a2 = drift_per_a2(result.orbit)
+    print(
+        f"Semi-major-axis drift   = {a2 * per_a2:.1f} +/- {a2_sigma * per_a2:.1f} m/yr"
+    )
+    print("Reference               = -284.6 +/- 0.2 m/yr   (Farnocchia 2021, with")
+    print("                          OSIRIS-REx tracking)")
 
     # ── 3. Propagate the fitted orbit ~72 years (2011 → 2083) ───────
     # The orbit carries its fitted covariance and non-grav model, so the
@@ -197,6 +209,35 @@ def main() -> None:
         epochs,
         uncertainty_method=UncertaintyMethod.SECOND_ORDER,
     )
+
+    # What the drift does to Bennu's position: the same fitted state with A2
+    # set to zero, compared at two dates. The semi-major axis shrinks steadily,
+    # so the along-track offset first grows with the square of the time; later
+    # passes by the Earth then reshape it, and by 2060 it has changed sign.
+    no_drift = CartesianOrbits.from_kwargs(
+        orbit_id=["101955, A2 = 0"],
+        object_id=["101955"],
+        coordinates=result.orbit.coordinates,
+    )
+    dates = Epochs.from_mjd([64328.0, 73700.0], scale=TimeScale.TDB.value)
+    x_fit, x_none = (
+        np.array(
+            [
+                empyrean.propagate(o, dates)
+                .states.coordinates.table.column(q)
+                .to_pylist()
+                for q in ("x", "y", "z", "vx", "vy", "vz")
+            ]
+        )
+        for o in (result.orbit, no_drift)
+    )
+    print(
+        "\nAlong-track offset from the drift (fit, minus the same state with A2 = 0):"
+    )
+    for i, date in enumerate(("2035-01-01", "2060-08-29")):
+        v = x_fit[3:, i]
+        along_km = (x_fit - x_none)[:3, i] @ v / np.linalg.norm(v) * AU_M / 1000.0
+        print(f"  {date}  {along_km:>+6.0f} km")
 
     # ── 4. Close approaches detected inline ─────────────────────────
     print("\nClose approaches (empyrean):")
@@ -221,7 +262,7 @@ def main() -> None:
         ),
         methods=[UncertaintyMethod.SECOND_ORDER],
         body_filter=["Earth"],
-    )
+    ).b_planes
     print("\nEarth B-plane geometry (empyrean):")
     body = b_planes.body.to_pylist()
     bp_epochs = b_planes.epochs.mjd.to_numpy(zero_copy_only=False)

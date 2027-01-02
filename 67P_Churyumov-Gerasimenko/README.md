@@ -1,4 +1,4 @@
-# 67P/Churyumov-Gerasimenko: cometary non-grav vs gravity-only control
+# 67P/Churyumov-Gerasimenko: fitting the outgassing time delay DT
 
 [![Python](https://img.shields.io/badge/Python-main.py-3776AB?logo=python&logoColor=white&style=flat-square)](./main.py)
 [![Rust](https://img.shields.io/badge/Rust-main.rs-B7410E?logo=rust&logoColor=white&style=flat-square)](./main.rs)
@@ -30,28 +30,33 @@ both fit into the same Marsden A1/A2/A3 parameterization with
 different g(r) shapes (water-ice for comets, inverse-square for
 Yarkovsky-on-asteroids).
 
+The outgassing does not peak at perihelion. Thermal inertia carries the
+activity past the sub-solar maximum, and JPL's solution models that with a
+fourth parameter, the time delay DT: g(r) is evaluated at the distance the
+comet had DT days earlier. For 67P the delay is about a month and a half.
+
 ## What the script does
 
-1. **Queries JPL SBDB for 67P.** The SBDB solution ships the
-   Marsden water-sublimation A1/A2/A3 coefficients. The propagator
-   picks them up automatically and integrates the non-grav alongside
-   the gravitational forces.
+1. **Queries JPL SBDB for 67P.** The solution ships the Marsden A1, A2 and A3,
+   the water-ice g(r) constants and DT. It is the seed of the fit and the
+   reference it is compared with.
 
-2. **Propagates 2012 → 2028 at 10-day cadence.** Window covers the
-   Rosetta-era 2015 perihelion, the 2021 perihelion, and the
-   upcoming 2028 perihelion.
+2. **Primes the orbit with wide, independent priors**: 1e-4 au and 1e-6 au/d on
+   the state, 1e-9 au/d² on each of A1, A2 and A3 (the size of A1 itself) and
+   20 days on DT. JPL's own covariance is not used as the prior, because it
+   already holds these observations and the fit would count them twice.
 
-3. **Re-builds the same orbit *without* the non-grav coefficients
-   and propagates a control run.** This is the gravity-only twin:
-   identical state at the SBDB epoch, identical force model except
-   for outgassing.
+3. **Fits all ten parameters over the arc of JPL's solution** (K284/1,
+   2008-06-01 to 2025-06-21), from the optical astrometry the Minor Planet
+   Center holds for it: 9,800 observations, of which the fit uses 9,564. JPL's
+   solution uses 8,610.
 
-4. **Differences the two trajectories.** The L2 separation between
-   the non-grav and gravity-only states grows secularly, accumulating
-   into a ~180,000 km along-track displacement over the 16-year
-   propagation window. That accumulated separation is the
-   integrated effect of outgassing: the quantity every cometary
-   ephemeris pipeline has to model in order to recover the orbit.
+4. **Compares the four outgassing parameters with JPL's.** DT = 48.96 ± 1.33 d
+   against 45.67 ± 1.18 d. The differences are −1.82 (A1), −1.51 (A2),
+   −1.99 (A3) and +1.86 (DT) combined sigma. The combined sigma treats the two
+   fits as independent, and they share most of their observations, so read
+   these as sizes and not as probabilities. The two fits weight and select the
+   observations differently.
 
 ## Reference values
 
@@ -61,32 +66,36 @@ Yarkovsky-on-asteroids).
 | Perihelion distance | 1.24 au in 2015, 1.21 au in 2021 and 2028 | JPL Horizons, K284/1 |
 | Last perihelion | 2021-11-02 | JPL Horizons, K284/1 |
 | Next perihelion | 2028-04-09 | JPL Horizons, K284/1 |
-| Marsden A1 | ~1×10⁻⁹ au/d² (radial) | JPL SBDB |
+| A1 (radial) | (1.043 ± 0.013)×10⁻⁹ au/d² | JPL SBDB, K284/1 |
+| A2 (transverse) | (−6.73 ± 0.29)×10⁻¹¹ au/d² | JPL SBDB, K284/1 |
+| A3 (normal) | (2.96 ± 0.11)×10⁻¹⁰ au/d² | JPL SBDB, K284/1 |
+| DT | 45.67 ± 1.18 d | JPL SBDB, K284/1 |
 | Apophis A2 magnitude (for comparison) | ~3×10⁻¹⁴ au/d² | JPL SBDB |
 
 ## Expected output (rough)
 
 ```
-non-grav coefficients (SBDB):
-  A1 = 1.043e-09 au/d^2
-  A2 = -6.734e-11 au/d^2
-  A3 = 2.960e-10 au/d^2
-  DT = 45.69 d  (SBDB reference outgassing lag)
+JPL SBDB solution (the seed and the reference):
+  A1 = 1.043e-09 +/- 1.3e-11 au/d^2
+  A2 = -6.734e-11 +/- 2.9e-12 au/d^2
+  A3 = 2.960e-10 +/- 1.1e-11 au/d^2
+  DT = 45.67 +/- 1.18 d
 
-11207 optical observations
+9800 optical observations, 2008-06-01 to 2025-06-21
 Converged:  True
-chi2/dof:   1.342
-RMS:        RA.cos(d) 1.173"  Dec 1.108"
+chi2/dof:   0.301
+RMS:        RA.cos(d) 0.584"  Dec 0.570"
+Selected:   9564/9800
 
-Fitted DT = 37.41 +/- 0.34 d
-SBDB DT   = 45.69 d
-(The fit measures the outgassing lag directly from the astrometry, with an honest sigma from the solved covariance.)
+Fitted, with 1 sigma and the difference from JPL in combined sigma:
+  A1 = 1.008e-09 +/- 1.4e-11 au/d^2   -1.82
+  A2 = -7.382e-11 +/- 3.2e-12 au/d^2   -1.51
+  A3 = 2.598e-10 +/- 1.4e-11 au/d^2   -1.99
+  DT = 48.96 +/- 1.33 d   +1.86
 ```
 
-The exact separation depends on the SBDB epoch and the latest
-non-grav fit, which is updated as new astrometry arrives. The
-qualitative result (some 180,000 km of cumulative displacement) is
-robust across plausible solutions.
+The numbers move a little as JPL updates its solution and the Minor Planet
+Center adds or revises observations inside the arc.
 
 ## A note on Marsden vs Yarkovsky
 
@@ -110,10 +119,8 @@ secularly." They are physically distinct:
   first-principles Vokrouhlický thermal model (computing A2 from spin
   and thermal inertia) is on the engine roadmap.
 
-The script's "magnitude of A1 ≈ 36,000× |Apophis A2|" line is purely a
-*magnitudes-comparison* statement: it's not saying the physics is
-similar, only that the absolute scale of the acceleration on 67P is
-much larger than the Yarkovsky drift on a typical near-Earth asteroid.
+A1 on 67P is about 36,000 times Apophis's A2. That compares magnitudes only;
+the physics is different.
 
 ## See also
 

@@ -86,22 +86,28 @@ fn main() -> empyrean::Result<()> {
     // AMRAT is a refine-path solve: prime the fitted orbit with an SRP
     // prior wide enough for the artsat regime (~1e-2 m²/kg, 100× any
     // asteroid) so the astrometry, not the prior, drives the fit.
-    // The AMRAT prior rides the fitted orbit's packed joint (its AMRAT axis,
-    // bit 4), widening the state 6x6 to 7. The removed
-    // `with_srp_amrat_variance` builder is gone.
-    let state6 = fit
-        .orbit
-        .covariance
-        .as_ref()
-        .expect("fit carries a state covariance joint")
-        .state_block();
-    let amrat_prior = prior_joint(state6, &[1.0e-4], 1 << 4);
-    let primed = fit
+    // The AMRAT prior rides the orbit's packed joint (its AMRAT axis, bit 4),
+    // widening the state 6x6 to 7.
+    // The state prior is wide and independent of the fit above (1e-4 au and
+    // 1e-5 au/d): that fit's own covariance already holds these observations,
+    // and it was made with no radiation pressure, so reusing it would count the
+    // data twice and hold the ratio near zero.
+    let mut state_prior = [[0.0_f64; 6]; 6];
+    for (i, row) in state_prior.iter_mut().enumerate() {
+        row[i] = if i < 3 {
+            1e-4_f64.powi(2)
+        } else {
+            1e-5_f64.powi(2)
+        };
+    }
+    let amrat_prior = prior_joint(state_prior, &[1.0e-4], 1 << 4);
+    let mut primed = fit
         .orbit
         .clone()
         .with_orbit_id("2025-010D")
         .with_srp(0.008, 1.0)
         .with_covariance(amrat_prior);
+    primed.state.covariance = Some(state_prior);
     let refine_config = ODConfig {
         solve_for: SolveForParams::Explicit(SolveFor {
             amrat: ParamDisposition::Solved,
@@ -241,10 +247,9 @@ fn main() -> empyrean::Result<()> {
     Ok(())
 }
 
-/// A block-diagonal refine prior: the fit's state 6x6 plus one diagonal prior
-/// variance per parameter axis (zero cross terms). The AMRAT prior rides the
-/// orbit's one packed joint now (present bit 4 of the axis table). The removed
-/// `with_srp_amrat_variance` builder is gone.
+/// A block-diagonal refine prior: the state 6x6 plus one diagonal prior
+/// variance per parameter axis (zero cross terms), as the orbit's one packed
+/// joint (AMRAT is present bit 4 of the axis table).
 fn prior_joint(
     state6: [[f64; 6]; 6],
     param_vars: &[f64],
@@ -275,6 +280,7 @@ fn prior_joint(
         functional: empyrean::JointFunctional::State,
         provenance: empyrean::JointProvenance::Derived,
         asserted_source: None,
+        expansion_index: None,
     }
 }
 // empyrean:snippet:end

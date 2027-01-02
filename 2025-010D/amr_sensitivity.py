@@ -1,4 +1,4 @@
-"""Why the optical-only forecast missed by 2 km, and what would fix it.
+"""How the area-to-mass ratio moves the optical-only impact site.
 
 Re-runs the scenario's final-arc fit with the solar-radiation-pressure
 area-to-mass ratio held at a ladder of values, propagates each to the
@@ -59,7 +59,7 @@ def main() -> None:
     # Approach direction at the surface, from the nominal solved-AMR orbit.
     nominal = refine_fixed(fit, final_arc, od, 0.0029, solve=True)
     imp = empyrean.propagate(nominal.orbit, end).events.impacts
-    t_imp = float(imp.epochs.mjd.to_numpy(zero_copy_only=False)[0])
+    t_imp = float(imp.epochs.mjd_tdb()[0])
     st = empyrean.propagate(
         nominal.orbit,
         Epochs.from_kwargs(mjd=[t_imp - 1 / 86400], scale=TimeScale.TDB.value),
@@ -70,7 +70,7 @@ def main() -> None:
         CartesianCoordinates,
         frame=Frame.ICRF,
         origin=Origin.MOON,
-    )
+    ).coordinates
     heading, descent = approach_direction(st, t_imp)
     print(
         f"approach at impact: travelling toward azimuth {heading:.1f}°, "
@@ -90,7 +90,7 @@ def main() -> None:
             f"  {total:5.2f} km  {ref.summary.reduced_chi2:.3f}"
         )
     print(
-        "\nEvery +0.001 m²/kg moves the site ~0.8 km back along the track while the fit\n"
+        "\nEvery +0.001 m²/kg moves the site ~0.3 km back along the track while the fit\n"
         "quality barely changes: the optical arc cannot separate SRP from\n"
         "gravity. JPL #GA1A2/21 (370 measurements to Aug 4, including 3 radar\n"
         "Doppler points) breaks that degeneracy; CNEOS's terrain-aware nominal\n"
@@ -99,20 +99,21 @@ def main() -> None:
 
 
 def refine_fixed(fit, arc, od, amr, *, solve):
-    # The prior main.py uses: the first fit's state covariance, widened by a
-    # 1e-2 m^2/kg prior on the ratio when the ratio is solved.
-    state6 = fit.orbit.covariance.joint(0).state_block()
-    prior = (
-        _prior_joint(state6, [1e-4], present_bits=1 << 4)
-        if solve
-        else _prior_joint(state6, [], present_bits=0)
-    )
+    # The same wide state prior as main.py, never the covariance of a fit to
+    # these observations. The ratio is solved from a 1e-2 m^2/kg prior or held.
+    state_prior = np.diag([1e-4**2] * 3 + [1e-5**2] * 3)
+    joint = {}
+    if solve:
+        prior = _prior_joint(state_prior, [1e-4], present_bits=1 << 4)
+        joint["covariance"] = PackedJoints.from_joints([prior])
     primed = CartesianOrbits.from_kwargs(
         orbit_id=fit.orbit.orbit_id.to_pylist(),
         object_id=fit.orbit.object_id.to_pylist(),
-        coordinates=fit.orbit.coordinates,
+        coordinates=fit.orbit.coordinates.set_column(
+            "covariance", CartesianCovariance.from_matrix(state_prior[None])
+        ),
         srp=SRPParams.from_kwargs(amrat=[amr], cr=[1.0]),
-        covariance=PackedJoints.from_joints([prior]),
+        **joint,
     )
     cfg = ODConfig(
         solve_for_flags=SolveFor(amrat="solved" if solve else "fixed"),

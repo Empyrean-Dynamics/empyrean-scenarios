@@ -53,9 +53,16 @@ N = str(CACHE) + "/"
 R_MOON = 1737.4
 CRATER = (19.4759, 266.7138)  # NASA LRO, 2026-08-11/12
 PRED = {
-    "empyrean (optical, 74-obs arc)": (19.514, 266.646, "#eb6834"),
+    "empyrean (optical, 74-obs arc)": (19.473, 266.692, "#eb6834"),
     "Gray / Project Pluto (74-obs arc)": (19.577, 266.630, "#1baf7a"),
     "Gray final (all data, non-public)": (19.461, 266.707, "#eda100"),
+}
+# Label offsets in points (wide field, NASA map): three predictions sit within
+# 0.7 km of the crater, so each label goes to its own side.
+LABEL_XY = {
+    "empyrean (optical, 74-obs arc)": ((-14, 14), (-14, 8)),
+    "Gray / Project Pluto (74-obs arc)": ((-14, 10), (14, -6)),
+    "Gray final (all data, non-public)": ((-14, -30), (-14, -34)),
 }
 CNEOS_COLOR = {"terrain-aware": "#2a78d6", "no terrain": "#c0392b"}
 
@@ -248,7 +255,7 @@ for lab, (lat, lon, col) in PRED.items():
     axw.annotate(
         f"{lab}\n{math.hypot(dn, de):.1f} km from crater",
         (px, py),
-        xytext=(-14, 10),
+        xytext=LABEL_XY[lab][0],
         textcoords="offset points",
         fontsize=8,
         color="#fcfcfb",
@@ -340,11 +347,11 @@ for lab, (lat, lon, col) in PRED.items():
     ax.annotate(
         f"{lab}\n{d:.1f} km from crater",
         (px, py),
-        xytext=(14, -6),
+        xytext=LABEL_XY[lab][1],
         textcoords="offset points",
         fontsize=8,
         color="#fcfcfb",
-        ha="left",
+        ha="left" if LABEL_XY[lab][1][0] > 0 else "right",
         bbox={"boxstyle": "round,pad=0.25", "fc": col, "ec": "none", "alpha": 0.9},
     )
 bar_px = 1000 / m_per_px
